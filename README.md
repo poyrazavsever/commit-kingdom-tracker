@@ -46,7 +46,9 @@ Upstream: wakatime/wakatime-cli at `bac8eba3b7f10f0a4c23dcc7609277b6be406277`. E
 - `pkg/heartbeat/tudi_privacy.go`: runs on every heartbeat after the upstream sanitization, whatever the config says. It removes the file name (keeps the extension), branch, dependencies, line numbers, AI session id and prompt length, and hashes the project name with a per-computer salt (`~/.tudi-salt`).
 - `pkg/ai/tudi_lookback.go`: AI tool logs are read from the moment the computer is signed in and never more than 24 hours back. Upstream starts a first sync in February 2025 and reads every AI session on the computer; on a busy machine that took over 8 minutes, now the first heartbeat after signing in takes about a second.
 
-AI line attribution works as upstream does: the CLI reads the local logs of AI coding tools (Claude Code, Copilot, Cursor…) on your computer to count AI-written lines. Those logs never leave your computer; only the line counts do. `--sync-ai-disable` turns it off.
+- `pkg/ai/tudi_usage.go`: AI spend. Claude Code, Codex CLI and Gemini CLI write their token usage to their own local logs; the CLI sums it per local day, tool and model (input, output, cache read, cache write, request count) and sends those numbers for the last 3 days at most every 15 minutes. The server replaces each day it receives, so nothing is counted twice. Heartbeats themselves still carry no tokens.
+
+AI line attribution works as upstream does: the CLI reads the local logs of AI coding tools (Claude Code, Copilot, Cursor…) on your computer to count AI-written lines and, for Claude Code, Codex CLI and Gemini CLI, token counts per model. Those logs never leave your computer; only the line counts, token counts and the model name do. Prompts, answers, code and session ids are never sent. `--sync-ai-disable` turns it off.
 
 ## Build
 

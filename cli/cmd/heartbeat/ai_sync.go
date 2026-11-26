@@ -38,6 +38,9 @@ func RunAISyncActivity(ctx context.Context, v *viper.Viper) (int, error) {
 		return exitcode.ErrGeneric, fmt.Errorf("sending ai activity failed: %w", err)
 	}
 
+	// tudi-tracker (Etap 8.6): the day's AI token totals, independent of whether there was new activity.
+	syncAIUsage(ctx, loadedParams.API)
+
 	if len(heartbeats) == 0 {
 		logger.Debugln("no ai activity found to sync")
 
