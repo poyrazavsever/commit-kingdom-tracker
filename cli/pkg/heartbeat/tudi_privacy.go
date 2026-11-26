@@ -13,9 +13,10 @@ import (
 )
 
 // Tudi Tracker privacy (tudi-tracker): applied to every heartbeat, after the upstream sanitization and whatever the
-// config says. What leaves the computer is time, language, editor, write flag and line counts. The file name, branch,
-// dependencies, line numbers, AI session, prompt length, token counts, the AI tool's plan and the real project name
-// never do; the project is sent as a salted one-way hash.
+// config says. What leaves the computer is time, language, editor, write flag, line counts and whether a prompt was
+// typed (1, never its length or text). The file name, branch, dependencies, line numbers, AI session, prompt length,
+// token counts, the AI tool's plan and the real project name never do; the project is sent as a salted one-way hash.
+// AI token totals go separately, per day and model only (pkg/ai/tudi_usage.go).
 
 const saltFile = ".tudi-salt"
 
@@ -55,7 +56,11 @@ func TudiPrivacy(h Heartbeat, salt []byte) Heartbeat {
 	h.Lines = nil
 	h.ProjectRootCount = nil
 	h.AISession = ""
-	h.AIPromptLength = 0
+	// A typed prompt marks the member at the keyboard (Etap 8.1: AI time counts only when someone is there); the server
+	// needs only that it happened, never how long it was.
+	if h.AIPromptLength > 0 {
+		h.AIPromptLength = 1
+	}
 	// Tokens and the AI tool's subscription plan say nothing about the work and are not Tudi's to know.
 	h.AIInputTokens = 0
 	h.AICachedInputTokens = 0

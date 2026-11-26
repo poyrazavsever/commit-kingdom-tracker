@@ -344,7 +344,7 @@ func TestRunAISyncActivity_SendsAIPromptLengthToAPI(t *testing.T) {
 		require.NoError(t, json.Unmarshal(body, &entities))
 		require.Len(t, entities, 1)
 		assert.Empty(t, entities[0].AISession)     // tudi-tracker: AI session ids never leave
-		assert.Zero(t, entities[0].AIPromptLength) // tudi-tracker: prompt lengths never leave
+		assert.Equal(t, 1, entities[0].AIPromptLength) // tudi-tracker: only that a prompt was typed leaves, never its length
 		assert.NotContains(t, entities[0].UserAgent, "Codex/")
 
 		w.WriteHeader(http.StatusCreated)

@@ -23,6 +23,7 @@ func TestTudiPrivacy_SendsNothingThatIdentifiesAFileOrAProject(t *testing.T) {
 		CursorPosition: &line,
 		AISession:      "session-1",
 		AILineChanges:  heartbeat.PointerTo(5),
+		AIPromptLength: 812,
 		// tudi-tracker: seen going out on 2026-10-17 before the privacy step removed them.
 		AIInputTokens:       8145,
 		AICachedInputTokens: 2963027,
@@ -50,6 +51,10 @@ func TestTudiPrivacy_SendsNothingThatIdentifiesAFileOrAProject(t *testing.T) {
 
 	if !strings.HasPrefix(*sanitized.Project, "h:") || len(*sanitized.Project) != 34 {
 		t.Errorf("project = %q, want h: and 32 hex characters", *sanitized.Project)
+	}
+
+	if sanitized.AIPromptLength != 1 {
+		t.Errorf("a typed prompt must go out as 1, never its length; got %d", sanitized.AIPromptLength)
 	}
 
 	if *sanitized.AILineChanges != 5 {
