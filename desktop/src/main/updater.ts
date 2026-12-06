@@ -1,12 +1,12 @@
 import { app } from 'electron';
 import { autoUpdater } from 'electron-updater';
 
-/** How often an installed Tudi Desktop looks for a new release on GitHub Releases. */
-const CHECK_EVERY_MS = 6 * 60 * 60_000;
+/** How often an installed Desktop looks for a new release on GitHub Releases: hourly, since updating is required. */
+const CHECK_EVERY_MS = 60 * 60_000;
 
 /**
  * Updates come from GitHub Releases (ADR-027) and bring the matching tudi-cli with them. A new version downloads in
- * the background and installs when Tudi Desktop quits; `onReady` lets the tray offer to restart now. Development
+ * the background; `onReady` puts the required “Update available!” screen up, and it also installs when Desktop quits. Development
  * runs (not packaged) never update, and neither does the Microsoft Store copy: the Store updates its own package, and
  * an MSIX install cannot replace itself.
  */

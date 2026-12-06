@@ -49,6 +49,8 @@ h2 { margin: 0; font: 800 17px/22px 'Nunito', sans-serif; }
 .welcome p { margin: 0; color: var(--ink-muted); max-width: 420px; }
 .welcome .notice { margin-top: 8px; }
 .welcome-action { display: flex; justify-content: center; }
+.welcome img.update-art { width: 128px; }
+.update-version { color: var(--aqua-deep); font-weight: 700; }
 .welcome-action .button { width: 360px; }
 
 /* Signed in: the title and this computer's name on one line, then two columns */

@@ -47,6 +47,11 @@
         ['hud-freeze.webp', '+2 freezes a month', 'Keeps your flame on days you cannot code.'],
         ['item-cape-frost-mantle.webp', 'A monthly exclusive', 'A permanent cape and the Plus badge every month.'],
       ],
+      updateTitle: 'Update available!',
+      updateVersion: (version) => `Version ${version} is ready`,
+      updateBody: 'Update to install the new version. Commit Kingdom Desktop restarts in a few seconds and opens again.',
+      updateNow: 'Update',
+      updating: 'Updating…',
       min: 'min',
       hour: 'h',
       errors: {
@@ -104,6 +109,11 @@
         ['hud-freeze.webp', 'Her ay +2 freeze', 'Kod yazamadığın günlerde alevini korur.'],
         ['item-cape-frost-mantle.webp', 'Aylık özel eşya', 'Her ay kalıcı bir pelerin ve Plus rozeti.'],
       ],
+      updateTitle: 'Güncelleme Var!',
+      updateVersion: (version) => `Sürüm ${version} hazır`,
+      updateBody: 'Yeni sürümü kurmak için güncelle. Commit Kingdom Desktop birkaç saniye içinde yeniden başlar ve açılır.',
+      updateNow: 'Güncelle',
+      updating: 'Güncelleniyor…',
       min: 'dk',
       hour: 'sa',
       errors: {
@@ -195,6 +205,31 @@
       toast(t.errors[state.error], state.error === 'offline' ? 'info' : 'error');
     }
     const button = (label, onclick, kind = '') => el('button', { className: `button ${kind}`.trim(), onclick }, label);
+
+    // A downloaded update is required (founder, 2026-12-06), as in the app's “Güncelleme Var!”: the window shows only
+    // this screen, with no close or “later”, until the member updates.
+    if (state.update) {
+      app.className = 'update';
+      lastView = 'update';
+      const update = button(t.updateNow, () => {
+        update.disabled = true;
+        update.textContent = t.updating;
+        window.tudi.updateNow();
+      });
+      show(
+        el(
+          'div',
+          { className: 'welcome appear', role: 'alertdialog', ariaLabel: t.updateTitle },
+          el('img', { className: 'update-art', src: 'art/reward-new.webp', alt: '' }),
+          el('h1', {}, t.updateTitle),
+          el('strong', { className: 'update-version' }, t.updateVersion(state.update)),
+          el('p', {}, t.updateBody),
+        ),
+        el('div', { className: 'welcome-action' }, update),
+      );
+      update.focus();
+      return;
+    }
 
     // Signed out and waiting: the laptop on top, the centred title and words, the one action at the bottom.
     if (state.phase !== 'signedIn') {

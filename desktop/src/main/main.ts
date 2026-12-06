@@ -1,5 +1,6 @@
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, powerMonitor, shell, Tray } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, Notification, powerMonitor, shell, Tray } from 'electron';
 import { type AiTool, findAiTools } from './aiTools';
 import { DesktopApi, type DesktopPlus, KeyRevoked, type Summary } from './api';
 import { clearCliKey, cliKey, cliPaths, machineId, markAiStart, writeCliKey } from './cliConfig';
@@ -32,6 +33,11 @@ type View = {
   error: 'signIn' | 'offline' | 'keyStore' | 'rename' | 'install' | 'cli' | null;
   /** Increments even when the same error happens twice, so every event gets its own toast. */
   errorId: number;
+  /**
+   * A downloaded update's version. Updating is required (founder, 2026-12-06): while this is set the window shows only
+   * “Update available!” and its one button, which restarts into the new version.
+   */
+  update: string | null;
 };
 
 const REFRESH_MS = 60_000;
@@ -43,9 +49,7 @@ let device: Device | null = null;
 let signInAbort: AbortController | null = null;
 let refreshTimer: NodeJS.Timeout | null = null;
 let quitting = false;
-/** A downloaded update waiting for a restart. */
-let updateReady: string | null = null;
-const view: View = { phase: 'signedOut', locale: 'en', deviceName: '', summary: null, editors: null, aiTools: [], plus: null, error: null, errorId: 0 };
+const view: View = { phase: 'signedOut', locale: 'en', deviceName: '', summary: null, editors: null, aiTools: [], plus: null, error: null, errorId: 0, update: null };
 /** Editors are looked for again when the window comes back, at most this often (each look starts every editor's CLI). */
 const EDITORS_EVERY_MS = 2 * 60_000;
 let editorsAt = 0;
@@ -89,10 +93,9 @@ function start(): void {
     void refresh();
   });
   showWindow();
-  startUpdates(version => {
-    updateReady = version;
-    updateTray();
-  });
+  startUpdates(updateDownloaded);
+  // Development only: TUDI_PREVIEW_UPDATE=<version> shows the update screen without a release (design review).
+  if (!app.isPackaged && process.env.TUDI_PREVIEW_UPDATE) updateDownloaded(process.env.TUDI_PREVIEW_UPDATE);
 }
 
 function registerIpc(): void {
@@ -104,6 +107,9 @@ function registerIpc(): void {
   ipcMain.handle('open-app', () => shell.openExternal(appUrl));
   ipcMain.handle('install-extension', (_event, id: unknown) => installInto(id));
   ipcMain.handle('install-all', () => installAll());
+  ipcMain.handle('update-now', () => {
+    if (view.update) restartToUpdate();
+  });
   ipcMain.handle('open-link', (_event, target: unknown) => {
     const url = typeof target === 'string' ? links[target] : undefined;
     if (url) void shell.openExternal(url);
@@ -292,6 +298,25 @@ function cliApiUrl(): string | null {
   return apiUrl === DEFAULT_API_URL ? null : heartbeatApiUrl(apiUrl);
 }
 
+/**
+ * A new version is downloaded: the window comes forward with “Update available!” and the system shows a notification
+ * (Desktop usually runs in the tray with its window closed). The update also installs on its own when Desktop quits.
+ */
+function updateDownloaded(version: string): void {
+  const first = view.update === null;
+  set({ update: version });
+  showWindow();
+  if (!first || !Notification.isSupported()) return;
+  const tr = view.locale === 'tr';
+  const notification = new Notification({
+    title: tr ? 'Güncelleme Var!' : 'Update available!',
+    body: tr ? `Commit Kingdom Desktop ${version} hazır. Güncellemek için tıkla.` : `Commit Kingdom Desktop ${version} is ready. Click to update.`,
+    icon: iconPath(),
+  });
+  notification.on('click', showWindow);
+  notification.show();
+}
+
 function set(change: Partial<View>): void {
   Object.assign(view, change);
   window?.webContents.send('state', view);
@@ -320,7 +345,12 @@ function showWindow(): void {
     });
     window.removeMenu();
     window.loadFile(join(__dirname, '..', '..', 'static', 'index.html'));
-    window.once('ready-to-show', () => window?.show());
+    window.once('ready-to-show', () => {
+      window?.show();
+      // Development only: TUDI_CAPTURE=<file.png> saves the window's own pixels and quits (design review screenshots).
+      const capture = !app.isPackaged ? process.env.TUDI_CAPTURE : undefined;
+      if (capture) setTimeout(() => void window?.webContents.capturePage().then(image => writeFileSync(capture, image.toPNG())).finally(() => app.exit(0)), 1500);
+    });
     window.on('show', () => void refreshEditors());
     window.on('close', event => {
       if (quitting) return;
@@ -358,8 +388,8 @@ function updateTray(): void {
       { label: tr ? 'Commit Kingdom Desktop’ı aç' : 'Open Commit Kingdom Desktop', click: showWindow },
       { label: tr ? 'Commit Kingdom’ı aç' : 'Open Commit Kingdom', click: () => void shell.openExternal(appUrl) },
       { type: 'separator' },
-      ...(updateReady
-        ? [{ label: tr ? `Güncelle ve yeniden başlat (${updateReady})` : `Restart to update (${updateReady})`, click: restartToUpdate }, { type: 'separator' as const }]
+      ...(view.update
+        ? [{ label: tr ? `Güncelle (${view.update})` : `Update (${view.update})`, click: restartToUpdate }, { type: 'separator' as const }]
         : []),
       { label: tr ? 'Çık' : 'Quit', click: () => app.quit() },
     ]),
