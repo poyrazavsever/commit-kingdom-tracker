@@ -68,6 +68,11 @@ jobs:
           - os: macos-latest
             cli: darwin-arm64 darwin-x64
             target: --mac --arm64 --x64
+          # Linux (2026-12-07): an AppImage (updates itself from the release) and a .deb, both x64; unsigned, as Linux
+          # packages outside a distribution's own repository are.
+          - os: ubuntu-latest
+            cli: linux-x64
+            target: --linux --x64
     runs-on: ${{ matrix.os }}
     defaults:
       run:

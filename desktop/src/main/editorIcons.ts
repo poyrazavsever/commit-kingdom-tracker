@@ -17,7 +17,11 @@ export async function editorIcon(path: string): Promise<string | null> {
   if (!iconCache.has(path)) {
     let icon: string | null = null;
     try {
-      const image = process.platform === 'darwin' ? await bundleIcon(path) : await windowsIcon(path);
+      // Linux: the editor finder already picked the editor's own PNG (or the launcher, when it has none).
+      const image =
+        process.platform === 'darwin' ? await bundleIcon(path)
+        : process.platform === 'linux' ? (path.endsWith('.png') ? nativeImage.createFromPath(path) : null)
+        : await windowsIcon(path);
       icon = !image || image.isEmpty() ? null : trimTransparent(image).resize({ width: 64, quality: 'best' }).toDataURL();
     } catch {
       icon = null;

@@ -59,6 +59,12 @@ export function ideRoots(platform: NodeJS.Platform = process.platform, env: Node
     const caches = join(home, 'Library', 'Caches');
     return { config: [join(support, 'JetBrains'), join(support, 'Google')], system: [join(caches, 'JetBrains'), join(caches, 'Google')] };
   }
+  if (platform === 'linux') {
+    // XDG folders: the config under ~/.config, the system folder (with .home) under ~/.cache.
+    const config = env.XDG_CONFIG_HOME || join(home, '.config');
+    const cache = env.XDG_CACHE_HOME || join(home, '.cache');
+    return { config: [join(config, 'JetBrains'), join(config, 'Google')], system: [join(cache, 'JetBrains'), join(cache, 'Google')] };
+  }
   return { config: [], system: [] };
 }
 
@@ -113,11 +119,18 @@ function installFolder(systemDir: string): string | null {
   }
 }
 
-/** Windows: `bin\<name>64.exe` (idea64, pycharm64, studio64…); macOS: the .app. */
+/** Windows: `bin\<name>64.exe` (idea64, pycharm64, studio64…); macOS: the .app; Linux: `bin/<name>.sh`. */
 function launcher(home: string, platform: NodeJS.Platform): string {
   if (platform === 'darwin') return home.includes('.app') ? home.slice(0, home.indexOf('.app') + 4) : home;
   try {
-    const exe = readdirSync(join(home, 'bin')).find(file => /^[a-z]+64\.exe$/i.test(file));
+    // Linux: bin/<name>.sh (idea.sh, pycharm.sh, studio.sh), not the helper scripts beside it.
+    const pattern = platform === 'linux' ? /^[a-z]+\.sh$/i : /^[a-z]+64\.exe$/i;
+    const exe = readdirSync(join(home, 'bin')).find(file => pattern.test(file) && !/^(format|inspect|ltedit|restart|restarter|repair|remote-dev-server|jetbrains_client|fsnotifier)\./i.test(file));
+    // On Linux the icon is the PNG the IDE keeps beside its launcher (bin/idea.png, bin/studio.png).
+    if (exe && platform === 'linux') {
+      const png = join(home, 'bin', exe.replace(/\.sh$/i, '.png'));
+      return existsSync(png) ? png : join(home, 'bin', exe);
+    }
     return exe ? join(home, 'bin', exe) : home;
   } catch {
     return home;

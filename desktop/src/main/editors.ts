@@ -20,7 +20,7 @@ export type Editor = EditorCandidate & { hasExtension: boolean };
  * Where the VS Code family keeps its command-line launcher. Found by install location, not PATH: Cursor, for one,
  * puts its own `code` on PATH, so `code` alone would install into the wrong editor.
  */
-export function editorCandidates(platform: NodeJS.Platform = process.platform, env: NodeJS.ProcessEnv = process.env, home = homedir()): EditorCandidate[] {
+export function editorCandidates(platform: NodeJS.Platform = process.platform, env: NodeJS.ProcessEnv = process.env, home = homedir(), root = '/'): EditorCandidate[] {
   if (platform === 'win32') {
     const local = join(env.LOCALAPPDATA ?? join(home, 'AppData', 'Local'), 'Programs');
     const programs = env.ProgramFiles ?? 'C:\\Program Files';
@@ -45,7 +45,36 @@ export function editorCandidates(platform: NodeJS.Platform = process.platform, e
       { id: 'antigravity', name: 'Antigravity', cli: app('Antigravity IDE.app', 'antigravity-ide') },
     ].flatMap(editor => first(editor, cli => cli.slice(0, cli.indexOf('.app') + 4)));
   }
+  if (platform === 'linux') {
+    // Distribution packages (deb/rpm) put the launcher on /usr/bin and the editor under /usr/share or /opt; Snap and
+    // Flatpak have their own exports; Cursor and others also ship as an AppImage linked into ~/.local/bin.
+    const at = (...parts: string[]) => join(root, ...parts);
+    const flatpak = (id: string) => [at('var', 'lib', 'flatpak', 'exports', 'bin', id), join(home, '.local', 'share', 'flatpak', 'exports', 'bin', id)];
+    const local = (bin: string) => join(home, '.local', 'bin', bin);
+    return [
+      { id: 'vscode', name: 'VS Code', cli: [at('usr', 'bin', 'code'), at('usr', 'share', 'code', 'bin', 'code'), at('snap', 'bin', 'code'), ...flatpak('com.visualstudio.code')], share: 'code', icons: ['vscode', 'code', 'com.visualstudio.code'] },
+      { id: 'vscode-insiders', name: 'VS Code Insiders', cli: [at('usr', 'bin', 'code-insiders'), at('usr', 'share', 'code-insiders', 'bin', 'code-insiders'), at('snap', 'bin', 'code-insiders')], share: 'code-insiders', icons: ['vscode-insiders', 'code-insiders'] },
+      { id: 'cursor', name: 'Cursor', cli: [at('usr', 'bin', 'cursor'), at('usr', 'share', 'cursor', 'bin', 'cursor'), at('opt', 'cursor', 'resources', 'app', 'bin', 'cursor'), at('opt', 'Cursor', 'resources', 'app', 'bin', 'cursor'), local('cursor')], share: 'cursor', icons: ['cursor', 'co.anysphere.cursor'] },
+      { id: 'windsurf', name: 'Windsurf', cli: [at('usr', 'bin', 'windsurf'), at('usr', 'share', 'windsurf', 'bin', 'windsurf'), local('windsurf')], share: 'windsurf', icons: ['windsurf'] },
+      { id: 'vscodium', name: 'VSCodium', cli: [at('usr', 'bin', 'codium'), at('usr', 'share', 'codium', 'bin', 'codium'), at('snap', 'bin', 'codium'), ...flatpak('com.vscodium.codium')], share: 'codium', icons: ['vscodium', 'codium', 'com.vscodium.codium'] },
+      { id: 'antigravity', name: 'Antigravity', cli: [at('usr', 'bin', 'antigravity'), at('usr', 'bin', 'antigravity-ide'), at('usr', 'share', 'antigravity', 'bin', 'antigravity'), local('antigravity')], share: 'antigravity', icons: ['antigravity', 'antigravity-ide'] },
+    ].flatMap(editor => first(editor, cli => linuxIcon(root, editor.share, editor.icons) ?? cli));
+  }
   return [];
+}
+
+/**
+ * Linux keeps no icon inside the launcher: the editor's PNG from its own package (VS Code family:
+ * resources/app/resources/linux/<name>.png) or the desktop icon theme. The icon reader opens the .png as it is.
+ */
+export function linuxIcon(root: string, share: string, names: string[]): string | null {
+  const at = (...parts: string[]) => join(root, ...parts);
+  const candidates = [
+    ...names.map(name => at('usr', 'share', share, 'resources', 'app', 'resources', 'linux', `${name}.png`)),
+    ...names.flatMap(name => ['512x512', '256x256', '128x128'].map(size => at('usr', 'share', 'icons', 'hicolor', size, 'apps', `${name}.png`))),
+    ...names.map(name => at('usr', 'share', 'pixmaps', `${name}.png`)),
+  ];
+  return candidates.find(path => existsSync(path)) ?? null;
 }
 
 function up(path: string, levels: number): string {

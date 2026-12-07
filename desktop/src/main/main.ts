@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { app, BrowserWindow, ipcMain, Menu, nativeImage, Notification, powerMonitor, shell, Tray } from 'electron';
 import { type AiTool, findAiTools } from './aiTools';
+import { enableLinuxAutostart } from './autostart';
 import { DesktopApi, type DesktopPlus, KeyRevoked, type Summary } from './api';
 import { clearCliKey, cliKey, cliPaths, machineId, markAiStart, writeCliKey } from './cliConfig';
 import { bundledCli, ensureCli } from './cliInstall';
@@ -72,7 +73,15 @@ if (!app.requestSingleInstanceLock()) {
 
 function start(): void {
   view.locale = app.getLocale().toLowerCase().startsWith('tr') ? 'tr' : 'en';
-  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: true });
+  if (app.isPackaged) {
+    if (process.platform === 'linux') {
+      try {
+        enableLinuxAutostart(process.env.APPIMAGE || process.execPath);
+      } catch {
+        // A read-only home: Desktop still runs, it only does not start with the computer.
+      }
+    } else app.setLoginItemSettings({ openAtLogin: true });
+  }
   if (process.platform === 'darwin') app.dock?.hide();
 
   installCli();

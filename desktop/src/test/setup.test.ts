@@ -49,7 +49,7 @@ test('editors are found by install location, and the extension is looked for in 
 
   await installExtension(candidates[1], run, 'C:\dev\tudi-tracker.vsix').catch(() => undefined);
   assert.deepEqual(calls.at(-1), [cursor, '--install-extension', 'C:\dev\tudi-tracker.vsix', '--force']);
-  assert.deepEqual(editorCandidates('linux', {}, local), []);
+  assert.deepEqual(editorCandidates('linux', {}, local, local), []);
 });
 
 test('an editor with only the old tudidaily extension asks for the new one, which replaces it', async () => {
