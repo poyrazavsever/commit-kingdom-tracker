@@ -12,6 +12,7 @@
       computer: 'This computer',
       save: 'Save',
       signOut: 'Sign out',
+      openAtLogin: 'Start with the computer',
       openApp: 'Open the app',
       kingdomTime: 'Kingdom time',
       you: 'You',
@@ -74,6 +75,7 @@
       computer: 'Bu bilgisayar',
       save: 'Kaydet',
       signOut: 'Çıkış yap',
+      openAtLogin: 'Bilgisayarla başlat',
       openApp: 'Uygulamayı aç',
       kingdomTime: 'Krallık süresi',
       you: 'Sen',
@@ -444,6 +446,12 @@
           ),
           el('div', { className: 'spacer' }),
           el('div', { className: 'device-box' }, el('label', { className: 'label', htmlFor: 'device-name' }, t.computer), el('div', { className: 'row' }, name, el('button', { className: 'icon-button', ariaLabel: t.save, title: t.save, onclick: save }, el('img', { src: 'art/icon-edit.webp', alt: '' })))),
+          el(
+            'label',
+            { className: 'switch-row' },
+            el('input', { type: 'checkbox', className: 'switch', checked: state.openAtLogin, onchange: event => window.tudi.setOpenAtLogin(event.target.checked) }),
+            t.openAtLogin,
+          ),
           el('button', { className: 'button secondary small', onclick: () => window.tudi.signOut() }, t.signOut),
         ),
         el(

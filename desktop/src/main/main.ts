@@ -1,8 +1,23 @@
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { app, BrowserWindow, ipcMain, Menu, nativeImage, Notification, powerMonitor, shell, Tray } from 'electron';
 import { type AiTool, findAiTools } from './aiTools';
-import { enableLinuxAutostart } from './autostart';
+import {
+  autostartPath,
+  disableLinuxAutostart,
+  enableLinuxAutostart,
+  HIDDEN_ARG,
+  linuxAutostartTurnedOff,
+  loadSettings,
+  saveSettings,
+  startedAtLogin,
+  startupAtLaunch,
+  storeTaskRunsAtLogin,
+  windowsClearDisabled,
+  windowsRunHasArgs,
+  windowsRunsAtLogin,
+  windowsRunState,
+} from './autostart';
 import { DesktopApi, type DesktopPlus, KeyRevoked, type Summary } from './api';
 import { clearCliKey, cliKey, cliPaths, machineId, markAiStart, writeCliKey } from './cliConfig';
 import { bundledCli, ensureCli } from './cliInstall';
@@ -39,6 +54,8 @@ type View = {
    * “Update available!” and its one button, which restarts into the new version.
    */
   update: string | null;
+  /** Desktop starts with the computer, in the tray (autostart.ts); the member can turn it off. */
+  openAtLogin: boolean;
 };
 
 const REFRESH_MS = 60_000;
@@ -50,7 +67,7 @@ let device: Device | null = null;
 let signInAbort: AbortController | null = null;
 let refreshTimer: NodeJS.Timeout | null = null;
 let quitting = false;
-const view: View = { phase: 'signedOut', locale: 'en', deviceName: '', summary: null, editors: null, aiTools: [], plus: null, error: null, errorId: 0, update: null };
+const view: View = { phase: 'signedOut', locale: 'en', deviceName: '', summary: null, editors: null, aiTools: [], plus: null, error: null, errorId: 0, update: null, openAtLogin: true };
 /** Editors are looked for again when the window comes back, at most this often (each look starts every editor's CLI). */
 const EDITORS_EVERY_MS = 2 * 60_000;
 let editorsAt = 0;
@@ -73,15 +90,9 @@ if (!app.requestSingleInstanceLock()) {
 
 function start(): void {
   view.locale = app.getLocale().toLowerCase().startsWith('tr') ? 'tr' : 'en';
-  if (app.isPackaged) {
-    if (process.platform === 'linux') {
-      try {
-        enableLinuxAutostart(process.env.APPIMAGE || process.execPath);
-      } catch {
-        // A read-only home: Desktop still runs, it only does not start with the computer.
-      }
-    } else app.setLoginItemSettings({ openAtLogin: true });
-  }
+  // Started with the computer: Desktop counts from the tray and opens no window.
+  const atLogin = startedAtLogin(process.argv, process.platform, process.platform === 'darwin' && app.getLoginItemSettings().wasOpenedAtLogin);
+  void setupStartup();
   if (process.platform === 'darwin') app.dock?.hide();
 
   installCli();
@@ -101,7 +112,7 @@ function start(): void {
     syncedAt = 0;
     void refresh();
   });
-  showWindow();
+  if (!atLogin) showWindow();
   startUpdates(updateDownloaded);
   // Development only: TUDI_PREVIEW_UPDATE=<version> shows the update screen without a release (design review).
   if (!app.isPackaged && process.env.TUDI_PREVIEW_UPDATE) updateDownloaded(process.env.TUDI_PREVIEW_UPDATE);
@@ -116,6 +127,7 @@ function registerIpc(): void {
   ipcMain.handle('open-app', () => shell.openExternal(appUrl));
   ipcMain.handle('install-extension', (_event, id: unknown) => installInto(id));
   ipcMain.handle('install-all', () => installAll());
+  ipcMain.handle('set-open-at-login', (_event, on: unknown) => setOpenAtLogin(on === true));
   ipcMain.handle('update-now', () => {
     if (view.update) restartToUpdate();
   });
@@ -156,6 +168,66 @@ async function startSignIn(): Promise<void> {
   } finally {
     signInAbort = null;
   }
+}
+
+const settingsPath = () => join(app.getPath('userData'), 'settings.json');
+/** The Windows Run key carries `--hidden`; an entry without it (0.2.3 and older) is rewritten. */
+const loginItem = { args: [HIDDEN_ARG] };
+
+/** Whether the system starts this copy with the computer, as the system itself reports it (autostart.ts). */
+async function systemOpensAtLogin(): Promise<boolean> {
+  if (process.platform === 'linux') return existsSync(autostartPath()) && !linuxAutostartTurnedOff(autostartPath());
+  if (process.windowsStore) return storeTaskRunsAtLogin(process.execPath);
+  if (process.platform === 'win32') {
+    // A Run entry that Task Manager turned off does not count.
+    const { run, approved } = await windowsRunState();
+    return windowsRunsAtLogin(process.execPath, run, approved);
+  }
+  return app.getLoginItemSettings().openAtLogin;
+}
+
+/** Turns starting with the computer on or off in the system; returns what the system now says. */
+async function registerAtLogin(on: boolean): Promise<boolean> {
+  try {
+    if (process.platform === 'linux') {
+      if (on) enableLinuxAutostart(process.env.APPIMAGE || process.execPath, autostartPath());
+      else disableLinuxAutostart(autostartPath());
+    } else if (process.windowsStore) {
+      // The Store copy's startup task is switched on Windows' own Startup apps page; the window reads it again when
+      // the member comes back (see showWindow).
+      void shell.openExternal('ms-settings:startupapps');
+    } else if (process.platform === 'win32') {
+      const { run } = await windowsRunState();
+      // Written once with --hidden; a 0.2.3 value (same name, no arguments) is replaced.
+      if (!on || !windowsRunHasArgs(process.execPath, loginItem.args, run)) app.setLoginItemSettings({ openAtLogin: on, ...loginItem });
+      // Turned on here after Task Manager turned it off: its “disabled” mark goes too (no mark means on).
+      if (on) await windowsClearDisabled(process.execPath, run);
+    } else {
+      app.setLoginItemSettings({ openAtLogin: on });
+    }
+  } catch {
+    // A read-only home (Linux): Desktop still runs, it only does not start with the computer.
+  }
+  return systemOpensAtLogin();
+}
+
+async function setupStartup(): Promise<void> {
+  const saved = loadSettings(settingsPath());
+  if (!app.isPackaged) return set({ openAtLogin: saved?.openAtLogin ?? true });
+  const systemOn = await systemOpensAtLogin();
+  // The Store copy is on from its manifest; it is only read here.
+  if (process.windowsStore) return set({ openAtLogin: systemOn });
+  let on = startupAtLaunch(saved, systemOn);
+  // Turn it on (first run), or refresh it: an AppImage that moved, a 0.2.3 entry without --hidden.
+  if (on) on = await registerAtLogin(true);
+  saveSettings(settingsPath(), { openAtLogin: on });
+  set({ openAtLogin: on });
+}
+
+async function setOpenAtLogin(on: boolean): Promise<void> {
+  const now = app.isPackaged ? await registerAtLogin(on) : on;
+  saveSettings(settingsPath(), { openAtLogin: now });
+  set({ openAtLogin: now });
 }
 
 /** tudi-cli comes with Commit Kingdom Desktop; the copy the editors use is kept the same as the one in the app. */
@@ -361,6 +433,10 @@ function showWindow(): void {
       if (capture) setTimeout(() => void window?.webContents.capturePage().then(image => writeFileSync(capture, image.toPNG())).finally(() => app.exit(0)), 1500);
     });
     window.on('show', () => void refreshEditors());
+    // Back from Windows' Startup apps page (Microsoft Store copy): show what it is now.
+    window.on('focus', () => {
+      if (process.windowsStore && app.isPackaged) void storeTaskRunsAtLogin(process.execPath).then(on => on !== view.openAtLogin && set({ openAtLogin: on }));
+    });
     window.on('close', event => {
       if (quitting) return;
       event.preventDefault();
@@ -396,6 +472,12 @@ function updateTray(): void {
       { type: 'separator' },
       { label: tr ? 'Commit Kingdom Desktop’ı aç' : 'Open Commit Kingdom Desktop', click: showWindow },
       { label: tr ? 'Commit Kingdom’ı aç' : 'Open Commit Kingdom', click: () => void shell.openExternal(appUrl) },
+      {
+        label: tr ? 'Bilgisayarla başlat' : 'Start with the computer',
+        type: 'checkbox',
+        checked: view.openAtLogin,
+        click: item => void setOpenAtLogin(item.checked),
+      },
       { type: 'separator' },
       ...(view.update
         ? [{ label: tr ? `Güncelle (${view.update})` : `Update (${view.update})`, click: restartToUpdate }, { type: 'separator' as const }]

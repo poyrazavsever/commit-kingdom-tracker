@@ -12,5 +12,6 @@ contextBridge.exposeInMainWorld('tudi', {
   installAll: () => ipcRenderer.invoke('install-all'),
   openLink: (target: string) => ipcRenderer.invoke('open-link', target),
   updateNow: () => ipcRenderer.invoke('update-now'),
+  setOpenAtLogin: (on: boolean) => ipcRenderer.invoke('set-open-at-login', on),
   onState: (listener: (state: unknown) => void) => ipcRenderer.on('state', (_event, state) => listener(state)),
 });

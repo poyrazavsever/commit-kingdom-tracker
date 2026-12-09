@@ -3,7 +3,7 @@
   "productName": "Commit Kingdom Desktop",
   "desktopName": "commit-kingdom-desktop.desktop",
   "description": "Signs this computer in to Commit Kingdom, sets up tudi-cli and shows today's coding.",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "license": "MIT",
   "main": "out/main/main.js",
@@ -14,7 +14,7 @@
     "build:cli": "node scripts/build-cli.mjs",
     "build:jetbrains": "node scripts/build-jetbrains.mjs",
     "start": "npm run build:extension && tsc -p . && electron .",
-    "test": "tsc -p . && node --test out/test/signIn.test.js out/test/setup.test.js out/test/queue.test.js out/test/jetbrains.test.js out/test/aiTools.test.js out/test/visualStudio.test.js out/test/linux.test.js",
+    "test": "tsc -p . && node --test out/test/signIn.test.js out/test/setup.test.js out/test/queue.test.js out/test/jetbrains.test.js out/test/aiTools.test.js out/test/visualStudio.test.js out/test/linux.test.js out/test/autostart.test.js",
     "dist": "npm run build:extension && tsc -p . && electron-builder",
     "dist:dir": "npm run build:extension && tsc -p . && electron-builder --dir",
     "build:visualstudio": "node scripts/build-visualstudio.mjs"
@@ -91,14 +91,16 @@
         "en-US",
         "tr-TR"
       ],
-      "artifactName": "CommitKingdomDesktop-Store.${ext}"
+      "artifactName": "CommitKingdomDesktop-Store.${ext}",
+      "customManifestPath": "appxmanifest.xml"
     },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
       "artifactName": "TudiDesktop-Setup.${ext}",
       "shortcutName": "Commit Kingdom Desktop",
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh"
     },
     "mac": {
       "target": [

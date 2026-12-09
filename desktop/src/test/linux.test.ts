@@ -65,10 +65,10 @@ test('Linux starts Desktop with the computer through a freedesktop autostart ent
   assert.equal(enableLinuxAutostart('/home/me/Apps/CommitKingdomDesktop-x64.AppImage', path), true);
   const entry = readFileSync(path, 'utf8');
   assert.match(entry, /^\[Desktop Entry\]\n/);
-  assert.match(entry, /\nExec=\/home\/me\/Apps\/CommitKingdomDesktop-x64\.AppImage\n/);
+  assert.match(entry, /\nExec=\/home\/me\/Apps\/CommitKingdomDesktop-x64\.AppImage --hidden\n/);
   assert.equal(enableLinuxAutostart('/home/me/Apps/CommitKingdomDesktop-x64.AppImage', path), false);
   // The AppImage was moved: the entry follows it.
   assert.equal(enableLinuxAutostart('/opt/Commit Kingdom Desktop/commit-kingdom-desktop', path), true);
-  assert.match(readFileSync(path, 'utf8'), /\nExec="\/opt\/Commit Kingdom Desktop\/commit-kingdom-desktop"\n/);
-  assert.match(autostartEntry('/a/b'), /\nExec=\/a\/b\n/);
+  assert.match(readFileSync(path, 'utf8'), /\nExec="\/opt\/Commit Kingdom Desktop\/commit-kingdom-desktop" --hidden\n/);
+  assert.match(autostartEntry('/a/b'), /\nExec=\/a\/b --hidden\n/);
 });
