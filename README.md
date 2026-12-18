@@ -1,5 +1,7 @@
 # Commit Kingdom Tracker
 
+> 🎥 **Watch the story behind it (Turkish):** [Kod Yazdıkça Güçlenen Bir Oyun Yaptım: Commit Kingdom](https://youtu.be/vtqC3w4QLqU)
+
 ![Commit Kingdom Desktop sets up every editor and counts AI agents too](docs/media/tracker-demo.gif)
 
 The open-source coding tracker behind [Commit Kingdom](https://commitkingdom.com), the strategy game where your commits build your kingdom.
