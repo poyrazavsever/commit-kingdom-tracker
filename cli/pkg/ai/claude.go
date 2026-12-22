@@ -97,8 +97,16 @@ type (
 		Message       *claudeMessage      `json:"message"`
 		IsSideChain   *bool               `json:"isSidechain"`
 		PromptID      *string             `json:"promptId"`
-		Type          *string             `json:"type"`
-		Cwd           *string             `json:"cwd"`
+		// tudi-tracker: text Claude Code writes itself (a notice, the summary after compaction) is no typed prompt.
+		IsMeta           bool          `json:"isMeta"`
+		IsCompactSummary bool          `json:"isCompactSummary"`
+		Origin           *claudeOrigin `json:"origin"`
+		Type             *string       `json:"type"`
+		Cwd              *string       `json:"cwd"`
+	}
+
+	claudeOrigin struct {
+		Kind string `json:"kind"`
 	}
 
 	claudeConfig struct {
@@ -276,6 +284,9 @@ func (l *claudeLogLine) UnmarshalJSON(data []byte) error {
 	claudeDecodeField(raw, "message", &l.Message)
 	claudeDecodeField(raw, "isSidechain", &l.IsSideChain)
 	claudeDecodeField(raw, "promptId", &l.PromptID)
+	claudeDecodeField(raw, "isMeta", &l.IsMeta)
+	claudeDecodeField(raw, "isCompactSummary", &l.IsCompactSummary)
+	claudeDecodeField(raw, "origin", &l.Origin)
 	claudeDecodeField(raw, "type", &l.Type)
 	claudeDecodeField(raw, "cwd", &l.Cwd)
 
@@ -717,6 +728,13 @@ func (g Claude) parseTranscriptWithPrefix(
 		if len(parsed) == 0 {
 			if g.shouldAdvanceTokensForNoopToolResult(logLine.ToolUseResult) {
 				tokens = g.advanceTokens(tokens)
+			}
+
+			// tudi-tracker: commands, searches and answers keep the session's timeline going.
+			if beat := g.tudiActivity(
+				logLine, heartbeats, sessionEntity, sessionID, claudeVersion, model, complexity, cwd, ideSession,
+			); beat != nil {
+				heartbeats = append(heartbeats, *beat)
 			}
 
 			continue
@@ -1291,6 +1309,10 @@ func (r toolUseResult) appLineChanges() int {
 
 func claudePromptLength(logLine claudeLogLine) int {
 	if logLine.IsSideChain != nil && *logLine.IsSideChain {
+		return 0
+	}
+
+	if tudiNotTyped(logLine) {
 		return 0
 	}
 

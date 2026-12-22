@@ -37,6 +37,10 @@ export function activate(context: vscode.ExtensionContext): void {
     if (gate.shouldSend(file, isWrite, Date.now())) sendHeartbeat(file, isWrite, settings(), lines.take(file));
   };
 
+  const read = (editor: vscode.TextEditor) => {
+    if (vscode.window.state.focused && editor === vscode.window.activeTextEditor) beat(editor.document, false);
+  };
+
   const refreshToday = async () => {
     signedIn = isSignedIn();
     if (!signedIn) {
@@ -66,6 +70,11 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
     vscode.workspace.onDidSaveTextDocument(document => beat(document, true)),
     vscode.window.onDidChangeActiveTextEditor(editor => beat(editor?.document, false)),
+    // Reading is work too: moving the cursor or scrolling, only by the person's own hand and in the window in front.
+    vscode.window.onDidChangeTextEditorSelection(event => {
+      if (event.kind !== undefined && event.kind !== vscode.TextEditorSelectionChangeKind.Command) read(event.textEditor);
+    }),
+    vscode.window.onDidChangeTextEditorVisibleRanges(event => read(event.textEditor)),
     vscode.commands.registerCommand('tudi.setup', () => vscode.env.openExternal(vscode.Uri.parse(SETUP_URL))),
     vscode.commands.registerCommand('tudi.today', () => refreshToday()),
   );

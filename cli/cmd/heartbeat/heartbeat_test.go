@@ -51,6 +51,7 @@ func TestMain(m *testing.M) {
 
 	// tudi-tracker: the AI sync tests read dated log fixtures; Tudi's one-day lookback is tested in pkg/ai.
 	ai.SetTudiLookbackForTests(0)
+	ai.SetTudiActivityForTests(0)
 
 	code := m.Run()
 

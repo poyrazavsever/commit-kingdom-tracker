@@ -15,7 +15,8 @@ const fake = {
   version: '1.95.0',
   Uri: { parse: (value: string) => value },
   env: { openExternal: async (uri: string) => void opened.push(uri) },
-  window: { createStatusBarItem: () => status, onDidChangeActiveTextEditor: event, activeTextEditor: undefined },
+  TextEditorSelectionChangeKind: { Keyboard: 1, Mouse: 2, Command: 3 },
+  window: { state: { focused: true }, onDidChangeTextEditorSelection: event, onDidChangeTextEditorVisibleRanges: event, createStatusBarItem: () => status, onDidChangeActiveTextEditor: event, activeTextEditor: undefined },
   workspace: { getConfiguration: () => ({ get: (_key: string, fallback: string) => (_key === 'cliPath' ? join(tmpdir(), 'no-tudi-cli') : fallback) }), onDidChangeTextDocument: event, onDidSaveTextDocument: event },
   commands: { registerCommand: (name: string, run: () => unknown) => (commands.set(name, run), { dispose() {} }) },
 };
