@@ -37,13 +37,39 @@ public final class TudiCli {
     }
 
     /**
+     * An "ai coding" heartbeat (2026-12-24): a file an AI agent changed while the person did not type it, out of sight in
+     * the IDE or written to disk by another program. The agent's lines go as --ai-line-changes, the person's as zero.
+     */
+    public static List<String> aiHeartbeatArgs(String file, boolean isWrite, Settings settings, int aiLines) {
+        List<String> args = new ArrayList<>(List.of("--entity", file, "--plugin", settings.plugin(), "--ai-line-changes", Integer.toString(aiLines),
+                "--human-line-changes", "0", "--category", "ai coding"));
+        if (isWrite) args.add("--write");
+        if (!settings.apiUrl().isEmpty()) args.addAll(List.of("--api-url", settings.apiUrl()));
+        return args;
+    }
+
+    /** Tool output and dependencies are never heartbeats (the same folders as the VS Code extension). */
+    public static boolean ignored(String path) {
+        return path.matches("(?i).*[\\\\/](\\.git|node_modules|\\.idea|\\.gradle|build|out|dist|target|bin|obj|\\.next|coverage|__pycache__|\\.venv|venv)([\\\\/].*)?")
+                || path.matches("(?i).*(\\.log|\\.lock|\\.tmp|\\.class|\\.jar|-lock\\.json|-lock\\.yaml)$");
+    }
+
+    public static void sendAiHeartbeat(String file, boolean isWrite, Settings settings, int aiLines) {
+        start(aiHeartbeatArgs(file, isWrite, settings, aiLines), settings);
+    }
+
+    /**
      * Starts a heartbeat and does not wait for it: the IDE never blocks on the CLI. Errors are swallowed; the CLI keeps an
      * offline queue and retries on its own.
      */
     public static void sendHeartbeat(String file, boolean isWrite, Settings settings, int humanLines) {
+        start(heartbeatArgs(file, isWrite, settings, humanLines), settings);
+    }
+
+    private static void start(List<String> args, Settings settings) {
         List<String> command = new ArrayList<>();
         command.add(findCli(settings));
-        command.addAll(heartbeatArgs(file, isWrite, settings, humanLines));
+        command.addAll(args);
         try {
             new ProcessBuilder(command)
                     .redirectOutput(ProcessBuilder.Redirect.DISCARD)

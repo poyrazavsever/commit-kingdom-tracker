@@ -44,6 +44,14 @@ public final class TudiTracker implements Disposable {
 
     private final HeartbeatGate gate = new HeartbeatGate();
     private final LineCounter lines = new LineCounter();
+    /** AI work the person does not type: its own gate, line counts and a 20-second throttle (one CLI per burst). */
+    private final HeartbeatGate aiGate = new HeartbeatGate();
+    private final LineCounter aiLines = new LineCounter();
+    private static final long AI_EVERY_MS = 20_000;
+    private volatile long aiLastAt = Long.MIN_VALUE / 2;
+    /** Files the IDE itself saved a moment ago: their change on disk is not an agent's. */
+    private final java.util.Map<String, Long> ownSaves = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long OWN_SAVE_MS = 3_000;
     private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
     private final AtomicBoolean refreshing = new AtomicBoolean();
     private final Path config = TudiConfig.configPath();
@@ -82,20 +90,55 @@ public final class TudiTracker implements Disposable {
     /** A change in a document: counts only for a local file open in front of the user, like the VS Code extension. */
     public void documentChanged(Document document, CharSequence oldText, CharSequence newText) {
         VirtualFile file = FileDocumentManager.getInstance().getFile(document);
-        if (file == null || !isSelected(file)) return;
+        if (file == null) return;
         String path = localPath(file);
+        // A file that is not in front of the person changes: an AI agent in the IDE is writing it.
+        if (!isSelected(file)) {
+            if (path == null) return;
+            aiLines.add(path, LineCounter.delta(oldText, newText));
+            aiBeat(path, false);
+            return;
+        }
         // Lines gather between heartbeats and go with the next one for this file.
         if (path != null) lines.add(path, LineCounter.delta(oldText, newText));
         beat(file, false);
     }
 
     public void documentSaved(Document document) {
-        beat(FileDocumentManager.getInstance().getFile(document), true);
+        VirtualFile saved = FileDocumentManager.getInstance().getFile(document);
+        String savedPath = saved == null ? null : localPath(saved);
+        if (savedPath != null) {
+            long now = System.currentTimeMillis();
+            ownSaves.put(savedPath, now);
+            if (ownSaves.size() > 500) ownSaves.values().removeIf(at -> now - at > OWN_SAVE_MS);
+        }
+        beat(saved, true);
     }
 
     public void fileOpened(VirtualFile file) {
         beat(file, false);
     }
+
+    /** A file written on disk by another program (an agent in a terminal), seen when the IDE refreshes its files. */
+    public void externalWrite(VirtualFile file) {
+        if (file == null || FileDocumentManager.getInstance().isFileModified(file)) return;
+        String path = localPath(file);
+        if (path == null || TudiCli.ignored(path)) return;
+        Long saved = ownSaves.get(path);
+        if (saved != null && System.currentTimeMillis() - saved <= OWN_SAVE_MS) return;
+        aiBeat(path, true);
+    }
+
+    private void aiBeat(String path, boolean isWrite) {
+        if (!signedIn) return;
+        long now = System.currentTimeMillis();
+        if (!aiGate.shouldSend(path, false, now) || now - aiLastAt < AI_EVERY_MS) return;
+        aiLastAt = now;
+        TudiCli.Settings settings = settings();
+        int changed = aiLines.take(path);
+        ApplicationManager.getApplication().executeOnPooledThread(() -> TudiCli.sendAiHeartbeat(path, isWrite, settings, changed));
+    }
+
 
     /** Status bar click: set up when signed out, otherwise refresh today's time. */
     public void statusClicked() {

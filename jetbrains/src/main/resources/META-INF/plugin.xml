@@ -18,6 +18,7 @@
 
     <applicationListeners>
         <listener class="com.tudidaily.tracker.TudiListeners$Saving" topic="com.intellij.openapi.fileEditor.FileDocumentManagerListener"/>
+        <listener class="com.tudidaily.tracker.TudiListeners$ExternalChanges" topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
     </applicationListeners>
 
     <projectListeners>

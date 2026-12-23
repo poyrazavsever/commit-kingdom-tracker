@@ -66,4 +66,20 @@ class HeartbeatTest {
         Files.writeString(custom, "");
         assertEquals(custom.toString(), TudiCli.findCli(custom.toString(), home.toString(), false));
     }
+
+    @Test
+    void aiWorkGoesAsAiCodingWithTheAgentsLinesApartFromThePersons() {
+        assertEquals(
+                List.of("--entity", "/p/a.py", "--plugin", "pycharm/2024.2.4 tudi-jetbrains/0.1.0", "--ai-line-changes", "12", "--human-line-changes", "0",
+                        "--category", "ai coding", "--write"),
+                TudiCli.aiHeartbeatArgs("/p/a.py", true, SETTINGS, 12));
+    }
+
+    @Test
+    void toolOutputAndDependenciesAreNeverAiHeartbeats() {
+        assertTrue(TudiCli.ignored("/p/node_modules/x/index.js"));
+        assertTrue(TudiCli.ignored("C:\\p\\.git\\index"));
+        assertTrue(TudiCli.ignored("/p/build/classes/A.class"));
+        assertFalse(TudiCli.ignored("/p/src/main/App.kt"));
+    }
 }

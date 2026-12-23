@@ -62,9 +62,10 @@ public class TudiTrackerIdeTest extends BasePlatformTestCase {
 
         myFixture.type("x = 1\n");
         WriteAction.runAndWait(() -> FileDocumentManager.getInstance().saveDocument(myFixture.getEditor().getDocument()));
-        waitFor(() -> calls().stream().anyMatch(call -> call.contains("game.py") && call.contains("--write")));
+        waitFor(() -> calls().stream().anyMatch(call -> call.contains("game.py") && call.contains("--write") && !call.contains("ai coding")));
 
-        String write = calls().stream().filter(call -> call.contains("--write")).findFirst().orElseThrow();
+        // The fixture writes game.py to disk from outside the IDE, as an agent would: that one may be an AI heartbeat.
+        String write = calls().stream().filter(call -> call.contains("--write") && !call.contains("ai coding")).findFirst().orElseThrow();
         assertTrue(write, write.contains(path));
         assertTrue(write, write.contains("tudi-jetbrains/"));
         // "x = 1\n" added one line, typed after the open's heartbeat; it goes with the save.
