@@ -27,6 +27,7 @@ import { editorCandidates, extensionSource, findEditors, installExtension } from
 import { findJetBrainsIdes, installPlugin, pluginSource } from './jetbrains';
 import { findVisualStudios, installVsix, vsixSource } from './visualStudio';
 import { forgetDevice, loadDevice, saveDevice } from './keyStore';
+import { nextPresenceWait, presenceDue } from './presence';
 import { syncAi, syncDue, syncQueue } from './queue';
 import { restartToUpdate, startUpdates } from './updater';
 import { defaultDeviceName, type Device, signIn, SignInCancelled } from './signIn';
@@ -75,6 +76,9 @@ let editorsAt = 0;
 const restartIds = new Set<string>();
 /** When tudi-cli's offline queue was last sent (queue.ts). */
 let syncedAt = 0;
+/** When the last presence ping went out and how long to wait for the next (presence.ts). */
+let presenceAt = 0;
+let presenceWait = nextPresenceWait();
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -324,6 +328,12 @@ async function refresh(): Promise<void> {
     // The agents' work first: anything it puts in the offline queue then leaves with the queue.
     await syncAi(paths.cli, plugin);
     await syncQueue(paths.cli, plugin);
+  }
+  if (presenceDue(presenceAt, presenceWait, Date.now(), powerMonitor.getSystemIdleTime())) {
+    presenceAt = Date.now();
+    presenceWait = nextPresenceWait();
+    // A sign that the person is there while an agent works; failing here only skips one ping.
+    await new DesktopApi(apiUrl, device.apiKey).presence().catch(() => undefined);
   }
   try {
     const summary = await new DesktopApi(apiUrl, device.apiKey).summary();

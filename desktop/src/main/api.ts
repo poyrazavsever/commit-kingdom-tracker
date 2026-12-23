@@ -44,6 +44,11 @@ export class DesktopApi {
     return (await this.send('GET', '/plus')).json() as Promise<DesktopPlus>;
   }
 
+  /** The person used the keyboard or mouse in the last minute (presence.ts); the server answers 204. */
+  async presence(): Promise<void> {
+    await this.send('POST', '/presence');
+  }
+
   async rename(name: string): Promise<void> {
     await this.send('PATCH', '/device', { name });
   }
