@@ -430,6 +430,8 @@ function showWindow(): void {
       fullscreenable: false,
       show: false,
       title: 'Commit Kingdom Desktop',
+      // The realm's walnut, so the window never flashes white before the page paints.
+      backgroundColor: '#1B120B',
       icon: iconPath(),
       autoHideMenuBar: true,
       webPreferences: { preload: join(__dirname, '..', 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },

@@ -1,220 +1,426 @@
 /*
- * Tudi Desktop's window: the app's Code Tower in a small window. Every value comes from @tudidaily/design-system
- * (tokens.ts, TudiButton, Card, FieldFrame, MetricWell, ProgressWell); nothing here is a new style.
+ * Commit Kingdom Desktop's window in the game's realm look (Faz 12, 2026-12-26): dark walnut, iron and aged gold, as the
+ * app's realm interface (@tudidaily/design-system realm.tsx, RealmOffer.tsx, RealmControls.tsx, RealmSideTabs.tsx).
+ * Nothing is a flat box: every card is a lit card — the gold frame with its iron corner brackets, a coloured ground with
+ * a faint diamond pattern and a glow, and a title band on top. Titles and numbers in the serif, copy in the sans.
+ * Fonts: Source Serif 4 and Source Sans 3 under the SIL Open Font License, renamed (fonts/OFL.txt).
  */
-@font-face { font-family: 'Baloo 2'; font-weight: 400 800; src: url('fonts/baloo2.woff2') format('woff2'); }
-@font-face { font-family: 'Nunito'; font-weight: 200 1000; src: url('fonts/nunito.woff2') format('woff2'); }
+@font-face { font-family: 'Kingdom Serif'; font-weight: 600; src: url('fonts/kingdom-serif-semibold.woff2') format('woff2'); }
+@font-face { font-family: 'Kingdom Serif'; font-weight: 700; src: url('fonts/kingdom-serif-bold.woff2') format('woff2'); }
+@font-face { font-family: 'Kingdom Sans'; font-weight: 500; src: url('fonts/kingdom-sans-medium.woff2') format('woff2'); }
+@font-face { font-family: 'Kingdom Sans'; font-weight: 600; src: url('fonts/kingdom-sans-semibold.woff2') format('woff2'); }
+@font-face { font-family: 'Kingdom Sans'; font-weight: 700; src: url('fonts/kingdom-sans-bold.woff2') format('woff2'); }
 
 :root {
-  --canvas: #fff8ee;
-  --surface: #ffffff;
-  --ink: #102b3f;
-  --ink-muted: #56697a;
-  --aqua: #78ded8;
-  --aqua-soft: #ddf7f5;
-  --aqua-deep: #176a70;
-  --coral-soft: #ffe3de;
-  --coral-deep: #a63e35;
-  --sky-soft: #e3f4fc;
-  --sky-deep: #1f7fad;
-  --sand: #f6c453;
-  --border: #c8d8de;
-  --disabled: #e9eff1;
-  --rail: 4px;
+  /* realm.tsx `realm` */
+  --walnut: #1b120b;
+  --walnut-soft: #2a1d12;
+  --well: #120b06;
+  --iron: #75572f;
+  --gold: #c79a4f;
+  --gold-bright: #ebcb8b;
+  --cream: #f6ead2;
+  --cream-muted: #c9b796;
+  --red: #8e1f1b;
+  --warn: #ff9c86;
+  --good: #a5d67e;
+  --ink-line: #0b0704;
+  /* realm.tsx `realmFrame`: aged gold lit from above, in a black line */
+  --frame-top: #f2d28e;
+  --frame-left: #d9ae60;
+  --frame-right: #b88842;
+  --frame-bottom: #8c6229;
+  --frame-shadow: 0 0 0 2px var(--ink-line), 0 3px 8px 1px rgba(0, 0, 0, 0.5);
+  --diamonds-faint: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M11 0 L22 11 L11 22 L0 11 Z' fill='none' stroke='%23F6DDA4' stroke-opacity='0.06' stroke-width='0.8'/%3E%3C/svg%3E");
+  --serif: 'Kingdom Serif', Georgia, serif;
+  --sans: 'Kingdom Sans', system-ui, sans-serif;
+  /* RealmGlow's faint diamond pattern (8 px rhombus, 0.35 stroke), drawn in the tone's line colour at 13 %. */
+  --diamonds: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M8 0 L16 8 L8 16 L0 8 Z' fill='none' stroke='%23F6DDA4' stroke-opacity='0.14' stroke-width='0.8'/%3E%3C/svg%3E");
 }
 
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body {
   margin: 0;
-  background: var(--canvas);
-  color: var(--ink);
-  font: 400 16px/24px 'Nunito', system-ui, sans-serif;
+  background: var(--walnut);
+  color: var(--cream);
+  font: 500 15px/20px var(--sans);
+  font-variant-numeric: lining-nums tabular-nums;
   user-select: none;
   -webkit-font-smoothing: antialiased;
 }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
 
-main { display: flex; flex-direction: column; gap: 16px; padding: 24px 28px 28px; height: 100vh; overflow: hidden; }
+main { position: relative; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 .spacer { flex: 1; }
 
-/* screenTitle */
-h1 { margin: 0; font: 700 22px/28px 'Baloo 2', sans-serif; }
-/* cardTitle */
-h2 { margin: 0; font: 800 17px/22px 'Nunito', sans-serif; }
+/* ---------- Lit card (RealmOffer.tsx RealmFrame + RealmGlow + band) ---------- */
+.lit {
+  --top: #4a311a; --bottom: #1e130a; --glow: #f2c777; --band: #2e1d0e; --line: #f6dda4; --glow-at: 40%; --corner: 44px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 2.5px solid;
+  border-color: var(--frame-top) var(--frame-right) var(--frame-bottom) var(--frame-left);
+  border-radius: 8px;
+  box-shadow: var(--frame-shadow);
+  background:
+    radial-gradient(ellipse 60% 55% at 50% var(--glow-at), color-mix(in srgb, var(--glow) 34%, transparent), color-mix(in srgb, var(--glow) 8%, transparent) 55%, transparent 100%),
+    var(--diamonds),
+    linear-gradient(var(--top), var(--bottom));
+}
+.lit.gold { --top: #8a5a16; --bottom: #3b2207; --glow: #ffd77a; --band: #5a360b; --line: #ffe3a0; }
+.lit.royal { --top: #4a2c7a; --bottom: #1c1033; --glow: #c9a6ff; --band: #2e1a4f; --line: #d9c2ff; }
+.lit.teal { --top: #1f5e63; --bottom: #0c2629; --glow: #8fe3df; --band: #123b3e; --line: #b8f1ec; }
+.lit.crimson { --top: #7a2420; --bottom: #2c0c0a; --glow: #ff9c7a; --band: #4c1512; --line: #ffc2ae; }
+.lit.forest { --top: #2f5e2a; --bottom: #10240e; --glow: #b6ee8c; --band: #1c3a19; --line: #d2f7b8; }
+.lit.steel { --top: #334a6e; --bottom: #111b2b; --glow: #a9c6f2; --band: #1e2d45; --line: #c9dbf7; }
+/* A star card: twelve faint rays from the glow. */
+.lit.rays::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  pointer-events: none;
+  background: repeating-conic-gradient(from 0deg at 50% var(--glow-at), color-mix(in srgb, var(--glow) 16%, transparent) 0deg 7.5deg, transparent 7.5deg 30deg);
+  -webkit-mask-image: radial-gradient(ellipse 80% 75% at 50% var(--glow-at), #000 20%, transparent 75%);
+}
+/* The iron brackets on the four corners (images.realm.corner), laid on the frame's own gold line. */
+.corner { position: absolute; width: var(--corner, 22px); height: var(--corner, 22px); pointer-events: none; z-index: 2; background: url('art/realm/corner.webp') center / contain no-repeat; }
+.corner.tl { left: calc(var(--corner, 22px) * -0.1 - 1.25px); top: calc(var(--corner, 22px) * -0.1 - 1.25px); }
+.corner.tr { right: calc(var(--corner, 22px) * -0.1 - 1.25px); top: calc(var(--corner, 22px) * -0.1 - 1.25px); transform: scaleX(-1); }
+.corner.bl { left: calc(var(--corner, 22px) * -0.1 - 1.25px); bottom: calc(var(--corner, 22px) * -0.1 - 1.25px); transform: scaleY(-1); }
+.corner.br { right: calc(var(--corner, 22px) * -0.1 - 1.25px); bottom: calc(var(--corner, 22px) * -0.1 - 1.25px); transform: scale(-1, -1); }
+/* The title band on top: the tone's dark, a hairline of its light under it, the serif with a shadow. */
+.band {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 4px 14px;
+  background: linear-gradient(color-mix(in srgb, var(--band) 88%, #000), var(--band));
+  border-bottom: 1.5px solid color-mix(in srgb, var(--line) 33%, transparent);
+  border-radius: 5.5px 5.5px 0 0;
+}
+.band h1, .band h2 { flex: 1; margin: 0; color: #fff4d6; font: 700 16px/20px var(--serif); letter-spacing: 0.2px; text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.7); }
+.band .band-icon { width: 30px; height: 30px; margin: -6px 0 -6px -4px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)); }
+.body { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 14px; }
+.body > .meter { flex: none; }
+/* A sunk plate at the bottom of a card (RealmOfferCard's price plate). */
+.plate { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 14px; background: rgba(8, 5, 3, 0.62); border-top: 1px solid rgba(242, 210, 142, 0.35); border-radius: 0 0 5.5px 5.5px; }
 
-/* Signed out and waiting: StateBlock, centred: art on top, title and words, the action at the bottom */
-.welcome { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
-.welcome img { width: 200px; height: auto; margin-bottom: 12px; }
-.welcome h1 { font: 800 30px/36px 'Baloo 2', sans-serif; }
-.welcome p { margin: 0; color: var(--ink-muted); max-width: 420px; }
-.welcome .notice { margin-top: 8px; }
-.welcome-action { display: flex; justify-content: center; }
-.welcome img.update-art { width: 128px; }
-.update-version { color: var(--aqua-deep); font-weight: 700; }
-.welcome-action .button { width: 360px; }
+/* ---------- Buttons (realm.tsx RealmButton) ---------- */
+.button {
+  --face-top: #a62b24; --face-bottom: #5f100f; --edge: #d9a85a; --label: #ffe9bf;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid var(--edge);
+  border-radius: 5px;
+  background: linear-gradient(var(--face-top), var(--face-bottom));
+  box-shadow: 0 0 0 1.5px var(--ink-line), 0 2px 5px rgba(0, 0, 0, 0.45);
+  color: var(--label);
+  font: 700 15px/20px var(--serif);
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 90ms ease-out, filter 120ms ease-out;
+}
+/* The inner hairline in the edge colour. */
+.button::after { content: ''; position: absolute; inset: 2px; border: 1px solid var(--edge); border-radius: 2px; opacity: 0.35; pointer-events: none; }
+.button:hover { filter: brightness(1.12); }
+.button:active { transform: scale(0.97); filter: brightness(0.92); }
+.button img { width: 24px; height: 24px; margin-left: -4px; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
+.button.secondary { --face-top: #3a2a1b; --face-bottom: #1e140c; --edge: #94703a; --label: #f1dfbc; }
+.button.gold { --face-top: #f4d389; --face-bottom: #c8933f; --edge: #ffe9b8; --label: #1d1208; }
+.button.small { min-height: 38px; padding: 0 14px; font-size: 14px; letter-spacing: 0.5px; }
+.button:disabled { --face-top: #2b241d; --face-bottom: #201a14; --edge: #5b4c3a; --label: #a39782; cursor: default; filter: none; transform: none; }
+.button:focus-visible, .field:focus-visible, .nav-item:focus-visible, .icon-button:focus-visible, .switch:focus-visible, .toast-close:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 3px;
+}
 
-/* Signed in: the title and this computer's name on one line, then two columns */
-.top { display: flex; align-items: center; gap: 24px; }
-.top h1 { flex: 1; }
-.device { display: flex; align-items: center; gap: 8px; width: 380px; }
-.device .label { white-space: nowrap; color: var(--ink-muted); }
-.columns { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.col { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
-.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+/* ---------- Signed out, waiting and the update: one lit card over the kingdom at dusk ---------- */
+main.signedOut, main.waiting, main.update {
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 55%, rgba(12, 7, 3, 0.25), rgba(12, 7, 3, 0.86) 100%),
+    linear-gradient(rgba(12, 7, 3, 0.35), rgba(12, 7, 3, 0.55)),
+    url('art/realm/backdrop.webp') center 40% / cover no-repeat,
+    var(--walnut);
+}
+.welcome { width: 460px; margin-top: 150px; text-align: center; --glow-at: 18%; }
+.welcome .rise { position: absolute; left: 50%; top: -150px; width: 168px; transform: translateX(-50%); z-index: 3; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.55)); pointer-events: none; }
+.welcome .rise.icon { top: -66px; width: 112px; }
+.welcome .band { justify-content: center; padding-top: 98px; min-height: 0; background: none; border-bottom: 0; }
+.welcome.with-icon .band { padding-top: 54px; }
+.welcome.with-icon { margin-top: 60px; }
+.welcome .band h1 { flex: none; font-size: 26px; line-height: 32px; }
+.welcome .body { align-items: center; padding: 4px 32px 22px; gap: 10px; }
+.welcome p { margin: 0; color: var(--cream-muted); font: 500 16px/23px var(--sans); max-width: 380px; }
+.welcome .button { width: 100%; max-width: 340px; margin-top: 6px; }
+.welcome .update-version { color: var(--gold-bright); font: 700 17px/22px var(--serif); }
+/* A seal line under the title: two studs and a gold rule. */
+.rule { display: flex; align-items: center; gap: 10px; width: 220px; margin: 2px auto 4px; }
+.rule::before, .rule::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+.rule::after { background: linear-gradient(90deg, var(--gold), transparent); }
+.rule i { width: 8px; height: 8px; background: var(--gold-bright); border: 1px solid #6b4a1c; transform: rotate(45deg); }
 
-/* Card: white face, 2 px border, one dark rail under it, no ambient shadow */
-.card {
-  background: var(--surface);
-  border: 2px solid var(--border);
-  border-radius: 18px;
-  box-shadow: 0 var(--rail) 0 var(--border);
-  padding: 16px 20px;
+/* Waiting for the browser: the hourglass turns, three gold studs breathe. */
+.welcome .rise.turning { animation: turn 2.6s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
+@keyframes turn { 0%, 70% { transform: translateX(-50%) rotate(0); } 100% { transform: translateX(-50%) rotate(180deg); } }
+.dots { display: flex; gap: 10px; justify-content: center; margin: 4px 0 2px; }
+.dots i { width: 9px; height: 9px; background: var(--gold-bright); border: 1px solid #6b4a1c; transform: rotate(45deg); animation: stud 1.4s ease-in-out infinite; }
+.dots i:nth-child(2) { animation-delay: 180ms; }
+.dots i:nth-child(3) { animation-delay: 360ms; }
+@keyframes stud { 0%, 60%, 100% { opacity: 0.3; transform: rotate(45deg) scale(0.85); } 30% { opacity: 1; transform: rotate(45deg) scale(1.1); } }
+
+/* ---------- Signed in: the side board and the page ---------- */
+main.signedIn { background: var(--walnut); }
+.shell { display: grid; grid-template-columns: 224px 1fr; height: 100vh; }
+.side {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-bottom: var(--rail);
+  padding: 18px 16px 18px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.45)), url('art/realm/walnut.webp') center / 320px;
+  border-right: 2.5px solid var(--frame-right);
+  box-shadow: 2px 0 0 var(--ink-line), 6px 0 14px rgba(0, 0, 0, 0.55);
 }
+/* The name in the serif under the crown, as the app's realm title. */
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 2px 8px; border-bottom: 1px solid rgba(199, 154, 79, 0.35); margin-bottom: 4px; }
+.brand img { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6)); }
+.brand span { display: flex; flex-direction: column; color: var(--gold-bright); font: 700 18px/20px var(--serif); text-shadow: 0 1.5px 2px #000; }
+.brand small { color: var(--cream-muted); font: 600 11px/14px var(--sans); letter-spacing: 1.6px; text-transform: uppercase; text-shadow: none; }
 
-/* TudiButton: flat face + 2 px border + rail, Baloo 2 ExtraBold; no highlight band (UI Standardı v1 §4) */
-.button {
+/* RealmSideTabs: one sunk column; the open tab steps out to the right, lit, with a gold rim. */
+.tabs { display: flex; flex-direction: column; padding: 2px 0; background: #140d07; border: 2px solid #4a3620; border-radius: 7px; box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7); }
+.nav-item {
   position: relative;
-  overflow: hidden;
-  min-height: 48px;
-  padding: 0 16px;
-  border: 2px solid var(--aqua-deep);
-  border-radius: 16px;
-  background: var(--aqua);
-  box-shadow: 0 var(--rail) 0 var(--aqua-deep);
-  margin-bottom: var(--rail);
-  color: var(--ink);
-  font: 800 18px/22px 'Baloo 2', sans-serif;
-  letter-spacing: 0.6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 28px 6px 10px;
+  border: 0;
+  border-top: 1px solid rgba(110, 80, 44, 0.45);
+  background: transparent;
+  color: var(--cream-muted);
+  font: 700 15px/18px var(--sans);
+  text-align: left;
   cursor: pointer;
-  transition: transform 80ms ease-out, box-shadow 80ms ease-out;
+  transition: transform 160ms ease-out, background 160ms ease-out, color 160ms;
 }
-.button:active { transform: translateY(var(--rail)); box-shadow: 0 0 0 var(--aqua-deep); }
-.button.secondary { background: var(--surface); border-color: var(--border); box-shadow: 0 var(--rail) 0 var(--border); }
-.button.secondary:active { box-shadow: 0 0 0 var(--border); }
-.button.small { min-height: 44px; border-radius: 12px; font-size: 16px; line-height: 20px; letter-spacing: 0.5px; }
-.button:focus-visible, .field:focus-visible { outline: 3px solid var(--aqua); outline-offset: 2px; }
-.actions { display: flex; gap: 8px; }
-.actions .button { flex: 1; }
+.nav-item:first-child { border-top: 0; }
+.nav-item:hover { color: var(--cream); background: rgba(255, 214, 140, 0.05); }
+.nav-item img { width: 32px; height: 32px; flex: none; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)); }
+.nav-item.active {
+  z-index: 1;
+  margin: 0 -2px;
+  color: #fff1cf;
+  background: linear-gradient(rgba(255, 214, 140, 0.16), rgba(255, 214, 140, 0.04) 55%, transparent), #6a4420;
+  border: 2px solid #d9ae60;
+  border-left-color: #f2d28e;
+  border-right: 4px solid #8c6229;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1.5px var(--ink-line), 5px 4px 8px rgba(0, 0, 0, 0.6);
+  transform: translateX(6px);
+}
+.nav-item.active + .nav-item { border-top-color: transparent; }
+.nav-item.alert::after { content: ''; position: absolute; right: 10px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--red); border: 1px solid var(--gold-bright); box-shadow: 0 0 6px rgba(255, 120, 90, 0.7); }
 
-/* FieldFrame + label */
-.label { font: 600 15px/20px 'Nunito', sans-serif; color: var(--ink); }
+/* This computer: the name above a dark well that takes a gold rim while typing (RealmTextField). */
+.device-box { display: flex; flex-direction: column; gap: 6px; }
+.label { color: var(--cream-muted); font: 600 13px/17px var(--sans); }
+.device-box:focus-within .label { color: var(--gold-bright); }
 .row { display: flex; gap: 8px; align-items: center; }
 .field {
   flex: 1;
   min-width: 0;
-  height: 44px;
-  padding: 0 12px;
-  border: 2px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
-  color: var(--ink);
-  font: 700 16px/24px 'Nunito', sans-serif;
+  height: 40px;
+  padding: 0 10px;
+  border: 1.5px solid #4a3620;
+  border-radius: 4px;
+  background: var(--well);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7);
+  color: var(--cream);
+  font: 600 14px/20px var(--sans);
   user-select: text;
+  transition: border-color 140ms;
 }
-.field:focus { border-color: var(--aqua-deep); outline: none; box-shadow: 0 0 0 3px var(--aqua); }
+.field:focus { border-color: var(--gold); outline: none; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(235, 203, 139, 0.35); }
+/* RealmIconButton: a square of walnut in the gold frame. */
+.icon-button {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px solid;
+  border-color: var(--frame-top) var(--frame-right) var(--frame-bottom) var(--frame-left);
+  border-radius: 4px;
+  background: url('art/realm/walnut.webp') center / 200px;
+  box-shadow: 0 0 0 1.5px var(--ink-line), 0 2px 4px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  transition: transform 90ms, filter 120ms;
+}
+.icon-button:hover { filter: brightness(1.2); }
+.icon-button:active { transform: scale(0.94); }
+.icon-button img { width: 26px; height: 26px; object-fit: contain; }
 
-/* MetricWell: a pressed-in well with its sticker resting on the left lip */
-.metrics { display: flex; gap: 12px; }
-.metric { position: relative; flex: 1; min-height: 74px; padding-left: 40px; display: flex; align-items: center; }
-.metric .well {
-  flex: 1;
-  min-height: 64px;
-  display: flex;
+/* RealmSwitch: the whole line is the switch; a dark track, gold when on. */
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; color: var(--cream); font: 600 13px/17px var(--sans); cursor: pointer; }
+.switch { appearance: none; flex: none; position: relative; width: 46px; height: 26px; margin: 0; border: 2px solid #6e502c; border-radius: 13px; background: #140d07; box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.6); cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #8a7a62; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); transition: transform 0.18s cubic-bezier(0.3, 1.4, 0.6, 1), background 0.15s; }
+.switch:checked { background: #5a3d18; border-color: var(--gold); }
+.switch:checked::after { transform: translateX(20px); background: var(--gold-bright); }
+.side .button { width: 100%; }
+
+/* The page: the walnut ground with a warm light from the top and the faint diamonds. */
+.page { position: relative; display: flex; flex-direction: column; min-width: 0; height: 100vh; }
+.page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 0%, rgba(242, 199, 119, 0.14), transparent 70%),
+    radial-gradient(ellipse 100% 80% at 50% 110%, rgba(0, 0, 0, 0.55), transparent 70%),
+    var(--diamonds-faint),
+    linear-gradient(#24170d, #150d07);
+}
+.page > * { position: relative; }
+/* The page title on its own board (RealmPlaque), with a quiet action at the right. */
+.page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; padding: 14px 24px 4px; }
+.plaque {
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 8px 0 30px;
-  background: var(--disabled);
-  border-top: 2px solid var(--border);
-  border-radius: 18px;
-}
-.metric img { position: absolute; left: 0; top: 2px; width: 66px; height: 66px; object-fit: contain; z-index: 1; }
-.metric .value { font: 800 32px/36px 'Baloo 2', sans-serif; }
-.metric .name { font: 700 16px/22px 'Nunito', sans-serif; color: var(--ink-muted); }
-
-/* ProgressWell: debossed track, aqua fill with drifting stripes, lip, bottom tier; full turns sand */
-.progress { display: flex; align-items: center; gap: 8px; }
-.track {
+  gap: 12px;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 2.5px solid;
+  border-color: var(--frame-top) var(--frame-right) var(--frame-bottom) var(--frame-left);
+  border-radius: 6px;
+  background: linear-gradient(#6b4722, #432a13 50%, #2b1a0c);
+  box-shadow: var(--frame-shadow);
   position: relative;
-  flex: 1;
-  height: 22px;
-  padding: 2px;
-  background: #e3ecee;
-  border: 2px solid #d3dfe3;
-  border-radius: 999px;
-  overflow: hidden;
-  box-shadow: inset 0 3px 0 rgba(16, 43, 63, 0.08);
 }
-.fill {
-  position: relative;
-  height: 100%;
-  min-width: 14px;
-  border-radius: 999px;
-  background: var(--aqua) repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.38) 0 9px, transparent 9px 18px);
-  background-size: 25.46px 100%;
-  box-shadow: inset 0 -4px 0 rgba(23, 106, 112, 0.28);
-  animation: stripes 900ms linear infinite;
-  overflow: hidden;
-}
-.fill::after { content: ''; position: absolute; left: 8px; right: 8px; top: 3px; height: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.6); }
-.fresh .fill { animation: fill-in 700ms cubic-bezier(0.34, 1.4, 0.64, 1) both, stripes 900ms linear infinite; }
-.fill.done { background-color: var(--sand); box-shadow: inset 0 -4px 0 rgba(201, 150, 43, 0.35); }
-.progress .count { min-width: 30px; text-align: right; font: 800 16px/20px 'Baloo 2', sans-serif; }
-@keyframes stripes { from { background-position: -25.46px 0; } to { background-position: 0 0; } }
-@keyframes fill-in { from { transform: scaleX(0); transform-origin: left; } to { transform: scaleX(1); transform-origin: left; } }
+.plaque::after { content: ''; position: absolute; inset: 3px; border: 1px solid var(--gold); border-radius: 2px; opacity: 0.4; pointer-events: none; }
+.plaque h1 { margin: 0; color: #fff1d2; font: 700 21px/27px var(--serif); text-shadow: 0 1px 2px #000; white-space: nowrap; }
+.plaque .stud { width: 8px; height: 8px; flex: none; background: var(--gold-bright); border: 1px solid #6b4a1c; transform: rotate(45deg); }
+.page-body { flex: 1; min-height: 0; overflow: hidden; padding: 14px 24px 18px; }
+.grid { display: grid; grid-template-columns: 1.12fr 1fr; gap: 20px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 20px; min-height: 0; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
 
-/* Last 7 days: aqua bars with a rail, today in the deeper aqua */
-.card.grow { flex: 1 1 auto; min-height: 0; }
-.week { flex: 1; min-height: 0; display: flex; align-items: flex-end; gap: 10px; padding-top: 4px; }
-.day { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; }
-.day .minutes { font: 800 13px/16px 'Baloo 2', sans-serif; color: var(--ink-muted); }
-.day.today .minutes { color: var(--ink); }
+/* ---------- Today ---------- */
+.lead { display: flex; align-items: center; gap: 14px; }
+.lead img { width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.6)); }
+.big { color: var(--gold-bright); font: 700 40px/44px var(--serif); text-shadow: 0 2px 3px rgba(0, 0, 0, 0.7); }
+.lead small { display: block; color: var(--cream-muted); font: 600 13px/17px var(--sans); }
+
+/* A sunk meter with a gold rim (realm.tsx RealmMeter). */
+.meter { position: relative; flex: 1; height: 18px; padding: 2px; display: flex; gap: 2px; background: var(--well); border: 1px solid var(--gold); border-radius: 3px; box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.8); overflow: hidden; }
+.meter > div { height: 100%; border-radius: 1.5px; transform-origin: left; }
+.split-human { background: linear-gradient(#f4d389, #b9822f); box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.6); }
+.split-ai { background: linear-gradient(#b48cf0, #5b3a9a); box-shadow: inset 0 1px 0 rgba(230, 214, 255, 0.5); }
+.fill { min-width: 10px; background: linear-gradient(#f4d389, #b9822f); box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.6); position: relative; overflow: hidden; }
+/* A slow shine runs along a filling meter. */
+.fill::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 248, 225, 0.45) 50%, transparent 70%); background-size: 220% 100%; animation: shine 3.2s ease-in-out infinite; }
+.fill.done { background: linear-gradient(#c9f0a2, #5f9a3a); }
+@keyframes shine { from { background-position: 160% 0; } to { background-position: -60% 0; } }
+.fresh .meter > div { animation: fill-in 800ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes fill-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.split-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.legend { display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; background: rgba(8, 5, 3, 0.45); border: 1px solid rgba(199, 154, 79, 0.3); border-radius: 4px; }
+.legend img { width: 36px; height: 36px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)); }
+.legend small { display: block; color: var(--cream-muted); font: 600 12px/15px var(--sans); }
+.legend strong { color: var(--cream); font: 700 17px/21px var(--serif); }
+.legend.ai strong { color: #d9c2ff; }
+
+.progress { display: flex; align-items: center; gap: 10px; }
+.progress .count { min-width: 64px; text-align: right; color: var(--gold-bright); font: 700 16px/20px var(--serif); }
+.progress .count small { color: var(--cream-muted); font: 600 13px/17px var(--sans); }
+
+/* Languages: small iron plates with the language's mark. */
+.badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 10px; background: rgba(8, 5, 3, 0.55); border: 1px solid rgba(199, 154, 79, 0.45); border-radius: 4px; color: var(--cream); font: 700 13px/17px var(--sans); white-space: nowrap; }
+.badge b { color: var(--gold-bright); font: 700 13px/17px var(--serif); }
+.row-icon { width: 20px; height: 20px; flex: none; object-fit: contain; border-radius: 3px; }
+.row-icon.letter { display: grid; place-items: center; background: #3a2a1b; border: 1px solid var(--iron); color: var(--gold-bright); font: 700 12px/1 var(--serif); }
+.muted { margin: 0; color: var(--cream-muted); font: 500 14px/19px var(--sans); }
+
+/* Last 7 days: seven sunk wells, the day's gold rising in each; today glows. */
+.week { display: flex; align-items: stretch; gap: 8px; height: 168px; }
+.day { flex: 1; display: grid; grid-template-rows: 18px 1fr 18px; justify-items: center; gap: 6px; }
+.day .minutes { color: var(--cream-muted); font: 700 13px/18px var(--serif); }
+.day.today .minutes { color: var(--gold-bright); }
 .day.empty .minutes { visibility: hidden; }
-.day .bar {
-  width: 100%;
-  max-height: calc(100% - 44px);
-  min-height: 6px;
-  border-radius: 8px 8px 4px 4px;
-  background: var(--aqua);
-  box-shadow: inset 0 -4px 0 rgba(23, 106, 112, 0.28);
-  transform-origin: bottom;
-}
-.fresh .day .bar { animation: grow 500ms cubic-bezier(0.34, 1.4, 0.64, 1) both; }
-.day.empty .bar { background: var(--disabled); box-shadow: none; }
-.day.today .bar { background: var(--aqua-deep); }
-.day span { font: 600 13px/18px 'Nunito', sans-serif; color: var(--ink-muted); }
-.day.today span { color: var(--ink); font-weight: 800; }
+.day .pill { width: 26px; height: 100%; display: flex; align-items: flex-end; padding: 2px; background: var(--well); border: 1px solid #5b4428; border-radius: 3px; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8); }
+.day .bar { width: 100%; min-height: 0; border-radius: 1.5px; background: linear-gradient(#d9ae60, #7d5420); box-shadow: inset 0 1px 0 rgba(255, 233, 184, 0.45); transform-origin: bottom; }
+.day.today .pill { border-color: var(--gold); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8), 0 0 10px rgba(255, 215, 122, 0.35); }
+.day.today .bar { background: linear-gradient(#ffe7a8, #c8933f); }
+.day.empty .pill { border-style: dashed; border-color: #4a3620; }
+.day span:last-child { color: var(--cream-muted); font: 600 12px/18px var(--sans); text-transform: capitalize; }
+.day.today span:last-child { color: var(--gold-bright); font-weight: 700; }
+.fresh .day .bar { animation: grow 600ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 @keyframes grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 
-/* Editors: name on the left, a Badge or a small button on the right */
-.editor { display: flex; align-items: center; gap: 8px; min-height: 52px; border-top: 2px solid var(--disabled); }
-.card-head + .editor { border-top: 0; }
-.editor-name { flex: 1; font: 700 16px/24px 'Nunito', sans-serif; }
-.editor-note { display: block; font: 600 13px/18px 'Nunito', sans-serif; color: var(--ink-muted); }
-.editor-icon { width: 28px; height: 28px; flex: none; object-fit: contain; border-radius: 6px; }
-.editor-icon.blank { border-radius: 8px; background: var(--disabled); }
-.badge.with-icon { display: inline-flex; align-items: center; gap: 6px; padding-left: 6px; }
-.badge.with-icon img { width: 18px; height: 18px; border-radius: 4px; }
-.editor .button { margin-bottom: var(--rail); }
-.button:disabled { background: var(--disabled); border-color: var(--border); box-shadow: 0 var(--rail) 0 var(--border); color: #8a9ba6; cursor: default; }
-.muted { margin: 0; color: var(--ink-muted); font: 600 15px/20px 'Nunito', sans-serif; }
+/* The nudge to set an editor up: a small crimson lit card. */
+.nudge .body { flex-direction: row; align-items: center; gap: 12px; padding: 10px 14px; }
+.nudge img { width: 44px; height: 44px; flex: none; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.6)); }
+.nudge strong { flex: 1; color: #fff1d2; font: 600 14px/19px var(--sans); }
 
-/* Badge: read-only pill, no rail */
-.badge { border: 2px solid; border-radius: 999px; padding: 2px 10px; font: 800 14px/18px 'Nunito', sans-serif; color: var(--ink); }
-.badges { display: flex; flex-wrap: wrap; gap: 6px; }
-.week + .badges { padding-top: 8px; border-top: 2px solid var(--disabled); }
-.badge.info { background: var(--sky-soft); border-color: var(--sky-deep); }
-.badge.success { background: var(--aqua-soft); border-color: var(--aqua-deep); }
+/* ---------- Editors and AI ---------- */
+.list { display: flex; flex-direction: column; }
+.editor { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 6px 0; border-top: 1px solid rgba(199, 154, 79, 0.2); }
+.editor:first-child { border-top: 0; }
+.editor-name { flex: 1; min-width: 0; color: var(--cream); font: 700 15px/19px var(--sans); }
+.editor-note { display: block; color: var(--gold-bright); font: 600 12px/16px var(--sans); }
+.editor-icon { width: 30px; height: 30px; flex: none; object-fit: contain; border-radius: 6px; }
+.editor-icon.blank { display: grid; place-items: center; background: #3a2a1b; border: 1px solid var(--iron); border-radius: 4px; color: var(--gold-bright); font: 700 14px/1 var(--serif); }
+/* State seals: done (forest), working (steel), counting (royal). */
+.seal { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 2px 10px 2px 4px; border: 1px solid; border-radius: 4px; font: 700 13px/17px var(--sans); white-space: nowrap; }
+.seal img { width: 22px; height: 22px; object-fit: contain; }
+.seal.done { background: rgba(47, 94, 42, 0.45); border-color: rgba(182, 238, 140, 0.55); color: #d2f7b8; }
+.seal.working { background: rgba(51, 74, 110, 0.45); border-color: rgba(169, 198, 242, 0.55); color: #c9dbf7; }
+.seal.working img { animation: turn-in-place 2.6s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
+@keyframes turn-in-place { 0%, 70% { transform: rotate(0); } 100% { transform: rotate(180deg); } }
+.seal.counting { background: rgba(74, 44, 122, 0.45); border-color: rgba(217, 194, 255, 0.55); color: #e6d9ff; }
+.note { display: flex; gap: 10px; align-items: flex-start; margin: 2px 0 0; padding: 10px 12px; background: rgba(8, 5, 3, 0.5); border: 1px solid rgba(217, 194, 255, 0.25); border-radius: 4px; color: var(--cream-muted); font: 500 13px/18px var(--sans); }
+.note img { width: 28px; height: 28px; flex: none; object-fit: contain; }
 
-/* Notice: tinted surface, 2 px border in the tone's deep colour */
-.notice { border: 2px solid; border-radius: 16px; padding: 10px 14px; font: 700 15px/20px 'Nunito', sans-serif; }
-.notice.error { background: var(--coral-soft); border-color: var(--coral-deep); }
-.notice.info { background: var(--sky-soft); border-color: var(--sky-deep); }
+/* ---------- Kingdom Plus ---------- */
+.plus-hero { --glow-at: 30%; margin-top: 30px; }
+.plus-hero .rise { position: absolute; left: 50%; top: -40px; width: 84px; transform: translateX(-50%); z-index: 3; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.6)); }
+.plus-hero .band { justify-content: center; background: none; border-bottom: 0; padding-top: 42px; min-height: 0; }
+.plus-hero .band h2 { flex: none; color: var(--gold-bright); font-size: 13px; line-height: 16px; letter-spacing: 2.4px; text-transform: uppercase; }
+.plus-hero .body { align-items: center; text-align: center; gap: 6px; padding: 2px 24px 16px; }
+.plus-hero h3 { margin: 0; color: #fff4d6; font: 700 24px/30px var(--serif); text-shadow: 0 2px 3px rgba(0, 0, 0, 0.7); }
+.plus-hero p { margin: 0; color: #f1dfbc; font: 500 14px/19px var(--sans); max-width: 520px; }
+.plus-hero .button { margin-top: 8px; min-width: 260px; }
+.perks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.perk { --glow-at: 0%; flex-direction: row; align-items: flex-start; gap: 10px; padding: 12px; --corner: 30px; }
+.perk img { width: 40px; height: 40px; flex: none; object-fit: contain; margin-top: -2px; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.6)); position: relative; z-index: 1; }
+.perk div { position: relative; z-index: 1; }
+.perk strong { display: block; color: var(--gold-bright); font: 700 15px/19px var(--serif); }
+.perk p { margin: 2px 0 0; color: var(--cream-muted); font: 500 12.5px/17px var(--sans); }
+.center { text-align: center; }
+.plus-note { font-size: 13px; line-height: 18px; }
 
-/* Viewport toasts stack like cards and never reflow the app. */
+/* ---------- Toasts: a small walnut card in the gold frame ---------- */
 .toast-host {
   position: fixed;
   right: 18px;
@@ -229,8 +435,15 @@ h2 { margin: 0; font: 800 17px/22px 'Nunito', sans-serif; }
   display: flex;
   align-items: center;
   gap: 10px;
-  box-shadow: 0 4px 0 color-mix(in srgb, var(--ink) 18%, transparent);
-  animation: toast-in 200ms ease-out both;
+  padding: 10px 8px 10px 12px;
+  border: 2px solid;
+  border-color: var(--frame-top) var(--frame-right) var(--frame-bottom) var(--frame-left);
+  border-radius: 6px;
+  background: var(--diamonds), linear-gradient(#3a2614, #1e130a);
+  box-shadow: 0 0 0 1.5px var(--ink-line), 0 8px 18px rgba(0, 0, 0, 0.6);
+  color: var(--cream);
+  font: 600 14px/19px var(--sans);
+  animation: toast-in 240ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
   pointer-events: auto;
   position: absolute;
   top: var(--stack-offset, 0);
@@ -240,168 +453,26 @@ h2 { margin: 0; font: 800 17px/22px 'Nunito', sans-serif; }
   opacity: var(--stack-opacity, 1);
   transition: top 180ms ease, left 180ms ease, right 180ms ease, opacity 180ms ease;
 }
+.toast::before { content: ''; flex: none; width: 30px; height: 30px; background: url('art/realm/info.webp') center / contain no-repeat; }
+.toast.error { background: var(--diamonds), linear-gradient(#5a1a16, #2c0c0a); }
+.toast.error::before { background-image: url('art/realm/bell.webp'); }
 .toast:first-child { position: relative; inset: auto; opacity: 1; z-index: 100; }
 .toast:not(:first-child) { max-height: 30px; overflow: hidden; pointer-events: none; }
 .toast-message { flex: 1; }
-.toast-close {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--ink-muted);
-  font: 800 24px/28px 'Nunito', sans-serif;
-  cursor: pointer;
-}
-.toast-close:hover { background: rgba(255, 255, 255, 0.5); }
-.toast-close:focus-visible { outline: 3px solid var(--aqua); outline-offset: 1px; }
+.toast-close { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--cream-muted); font: 700 22px/28px var(--serif); cursor: pointer; }
+.toast-close:hover { background: rgba(255, 233, 184, 0.1); color: var(--cream); }
 @keyframes toast-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 
-/* Appear: children rise in, 60 ms apart, when the view changes */
-.fresh .appear { animation: appear 320ms ease-out both; }
-@keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-
-/* Waiting for the browser: three dots */
-.dots { display: flex; gap: 6px; justify-content: center; margin-top: 4px; }
-.dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--aqua-deep); animation: dot 1.2s ease-in-out infinite; }
-.dots i:nth-child(2) { animation-delay: 150ms; }
-.dots i:nth-child(3) { animation-delay: 300ms; }
-@keyframes dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-6px); opacity: 1; } }
+/* ---------- Motion: a view rises in; its cards pop up after it, quick and one by one ---------- */
+.fresh .appear { animation: appear 380ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+.fresh .welcome .rise { animation: rise-in 620ms cubic-bezier(0.2, 0.9, 0.3, 1.2) 120ms both; }
+.fresh .welcome .rise.turning { animation: rise-in 620ms cubic-bezier(0.2, 0.9, 0.3, 1.2) 120ms both, turn 2.6s cubic-bezier(0.6, 0, 0.3, 1) 800ms infinite; }
+.fresh .plaque { animation: appear 320ms ease-out both; }
+.fresh .page-body .pop { animation: pop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both; animation-delay: calc(80ms + var(--i, 0) * 70ms); }
+@keyframes appear { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes rise-in { from { opacity: 0; transform: translate(-50%, 18px) scale(0.92); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes pop { from { opacity: 0; transform: translateY(12px) scale(0.96); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
-
-/*
- * Desktop v2 (2026-11-04): the app's wide shell in a window. A white side menu with the wordmark and the page
- * stickers (the selected page on aqua), a white header with the page title, and the paper pattern behind the cards,
- * as in the app's Reports on a wide screen. Cards carry their sticker on the top-left corner.
- */
-main.signedIn { padding: 0; }
-.shell { display: grid; grid-template-columns: 216px 1fr; height: 100vh; }
-.side { display: flex; flex-direction: column; gap: 6px; padding: 20px 14px 18px; background: var(--surface); border-right: 2px solid var(--border); }
-.wordmark { width: 168px; margin: 0 0 14px 8px; }
-.nav-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 16px;
-  background: transparent;
-  color: var(--ink-muted);
-  font: 700 16px/20px 'Nunito', sans-serif;
-  text-align: left;
-  cursor: pointer;
-}
-.nav-item img { width: 34px; height: 34px; object-fit: contain; }
-.nav-item:hover { background: var(--canvas); }
-.nav-item.active { background: var(--aqua-soft); color: var(--ink); }
-.nav-item.alert::after { content: ''; position: absolute; right: 12px; width: 10px; height: 10px; border-radius: 50%; background: var(--coral-deep); }
-.nav-item:focus-visible, .icon-button:focus-visible, .step:focus-visible { outline: 3px solid var(--aqua); outline-offset: 2px; }
-.device-box { display: flex; flex-direction: column; gap: 6px; padding: 0 2px 4px; }
-.device-box .label { color: var(--ink-muted); font-size: 13px; line-height: 18px; }
-.device-box .field { height: 40px; font-size: 15px; }
-.icon-button { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: 2px solid var(--border); border-radius: 12px; background: var(--surface); cursor: pointer; }
-.icon-button img { width: 24px; height: 24px; }
-.side .button { width: 100%; }
-/* Starting with the computer: the design system's switch (track + knob), aqua when on. */
-.switch-row { display: flex; align-items: center; gap: 10px; padding: 2px 2px 4px; font: 600 13px/18px 'Nunito', sans-serif; color: var(--ink-muted); cursor: pointer; }
-.switch { appearance: none; flex: none; position: relative; width: 40px; height: 24px; margin: 0; border: 2px solid var(--border); border-radius: 12px; background: var(--disabled); cursor: pointer; transition: background 0.15s, border-color 0.15s; }
-.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px rgba(16, 43, 63, 0.25); transition: transform 0.15s; }
-.switch:checked { background: var(--aqua); border-color: var(--aqua-deep); }
-.switch:checked::after { transform: translateX(16px); }
-.switch:focus-visible { outline: 3px solid var(--aqua); outline-offset: 2px; }
-
-.page { display: flex; flex-direction: column; min-width: 0; height: 100vh; }
-.page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; padding: 6px 24px 0; background: var(--surface); border-bottom: 4px solid var(--border); }
-.page-head h1 { font: 800 22px/28px 'Baloo 2', sans-serif; }
-.page-head .button { margin-bottom: 0; min-height: 40px; }
-.page-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 26px 24px 24px;
-  background: var(--canvas) url('art/pattern-paper@2x.png') repeat;
-  background-size: 104px 104px;
-}
-.page-body::-webkit-scrollbar { width: 10px; }
-.page-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; border: 2px solid var(--canvas); }
-.grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; align-items: start; }
-.col { min-height: auto; }
-.stack { display: flex; flex-direction: column; gap: 18px; }
-.fresh .page-body .card, .fresh .page-body .nudge, .fresh .page-body .plus-card, .fresh .page-body .perk, .fresh .page-body .stat { animation: appear 320ms ease-out both; }
-
-.card.stickered, .card.locked { position: relative; padding-top: 18px; }
-.card.stickered .card-head, .card.locked .card-head { padding-left: 40px; min-height: 32px; }
-.card-art { position: absolute; left: -10px; top: -14px; width: 50px; height: 50px; object-fit: contain; }
-.big { font: 800 34px/40px 'Baloo 2', sans-serif; }
-
-.split-track { display: flex; height: 18px; padding: 2px; gap: 2px; background: #e3ecee; border: 2px solid #d3dfe3; border-radius: 999px; overflow: hidden; }
-.split-human, .split-ai { height: 100%; border-radius: 999px; background-size: 25.46px 100%; }
-.split-human { background: var(--aqua) repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.38) 0 9px, transparent 9px 18px); }
-.split-ai { background: #9e79e6 repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.32) 0 9px, transparent 9px 18px); }
-.split-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.legend { display: flex; align-items: center; gap: 8px; }
-.legend img { width: 38px; height: 38px; object-fit: contain; }
-.legend small { display: block; font: 600 13px/16px 'Nunito', sans-serif; color: var(--ink-muted); }
-.legend strong { font: 800 17px/22px 'Nunito', sans-serif; }
-
-.card .week { height: 150px; flex: none; }
-.day .pill { flex: 1; width: 22px; display: flex; align-items: flex-end; padding: 3px; border: 2px solid var(--border); border-radius: 999px; background: var(--disabled); }
-.day .pill .bar { width: 100%; max-height: none; min-height: 0; border-radius: 999px; background: var(--aqua) repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.38) 0 9px, transparent 9px 18px); background-size: 25.46px 100%; box-shadow: inset 0 -3px 0 rgba(23, 106, 112, 0.28); }
-.day.today .pill .bar { background-color: var(--aqua-deep); }
-.day.empty .pill { background: transparent; border-style: dashed; }
-
-.row-icon { width: 26px; height: 26px; flex: none; object-fit: contain; border-radius: 6px; }
-.row-icon.letter { display: grid; place-items: center; background: var(--sky-soft); color: var(--sky-deep); font: 800 14px/1 'Nunito', sans-serif; }
-
-
-.nudge { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--coral-soft); border: 2px solid var(--coral-deep); border-radius: 18px; }
-.nudge img { width: 52px; height: 40px; object-fit: contain; }
-.nudge strong { flex: 1; font: 800 15px/20px 'Nunito', sans-serif; }
-.nudge .button { margin-bottom: var(--rail); }
-.note { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 0; padding: 10px 12px; background: var(--canvas); border-radius: 14px; font: 600 14px/20px 'Nunito', sans-serif; color: var(--ink-muted); }
-.note img { width: 30px; height: 30px; flex: none; object-fit: contain; }
-
-/* Kingdom Plus: the app's shared gold card (Ekran Briefleri/Raporlar, 2026-10-27) */
-.plus-card { position: relative; margin-top: 14px; padding: 26px 12px 12px; background: #f9dc8e; border: 3px solid #c9962b; border-radius: 22px; box-shadow: 0 var(--rail) 0 #c9962b; }
-.plus-ribbon { position: absolute; left: 50%; top: -18px; transform: translateX(-50%); padding: 4px 20px; background: var(--sand); border: 3px solid #c9962b; border-radius: 14px; font: 800 18px/24px 'Baloo 2', sans-serif; white-space: nowrap; }
-.plus-face { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 16px; text-align: center; background: #fff4d6; border-radius: 16px; }
-.plus-face h3 { margin: 0; font: 800 21px/26px 'Baloo 2', sans-serif; color: var(--aqua-deep); }
-.plus-face p { margin: 0; font: 600 14px/20px 'Nunito', sans-serif; color: var(--ink-muted); }
-.button.go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 6px; background: #7fd36f; border-color: #34753e; box-shadow: 0 var(--rail) 0 #34753e; }
-.button.go:active { box-shadow: 0 0 0 #34753e; }
-.button.go img { width: 26px; height: 26px; }
-.perks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.perk { display: flex; gap: 12px; align-items: flex-start; padding: 14px; background: var(--surface); border: 2px solid var(--border); border-radius: 18px; box-shadow: 0 var(--rail) 0 var(--border); }
-.perk img { width: 48px; height: 48px; flex: none; object-fit: contain; }
-.perk strong { font: 800 16px/20px 'Nunito', sans-serif; }
-.perk p { margin: 2px 0 0; font: 600 14px/19px 'Nunito', sans-serif; color: var(--ink-muted); }
-.center { text-align: center; }
-.nav-item { padding-right: 30px; }
-.card.stickered .card-head, .card.locked .card-head { padding-left: 34px; }
-/* Founder revision (2026-11-04): no page scrolls; the Plus card wears the Kingdom Plus logo; perks in three columns. */
-.page-body { overflow: hidden; }
-.plus-card { margin-top: 34px; padding-top: 40px; }
-.plus-logo { position: absolute; left: 50%; top: -38px; transform: translateX(-50%); height: 72px; width: auto; }
-.perks { grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.perk { flex-direction: column; gap: 8px; padding: 12px 14px; }
-.perk img { width: 40px; height: 40px; }
-.perk strong { font-size: 15px; }
-.perk p { font-size: 13px; line-height: 18px; }
-.editor { min-height: 48px; }
-.card .day { display: grid; grid-template-rows: 16px 1fr 18px; justify-items: center; gap: 6px; }
-.card .day .pill { height: 100%; }
-.plus-face { padding: 10px 14px; gap: 4px; }
-.perk { display: grid; grid-template-columns: 36px 1fr; column-gap: 10px; align-items: start; padding: 12px; }
-.perk img { width: 36px; height: 36px; }
-.plus-note { margin-top: -4px; }
-.card .day { grid-template-rows: 16px 100px 18px; align-content: end; }
-.plus-card { margin-top: 28px; padding-top: 32px; }
-.plus-logo { top: -34px; height: 62px; }
-.page-body { padding-top: 20px; padding-bottom: 16px; }
-.perk p { margin-top: 0; }

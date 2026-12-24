@@ -41,12 +41,12 @@
       plusPitchBody: 'All of your reports, and small perks for your kingdom. It never sells power.',
       plusWhere: 'Kingdom Plus is bought in the Commit Kingdom app. The perks belong to your account, so they work here too.',
       perks: [
-        ['nav-reports.webp', 'Detailed reports', 'Hourly breakdown, focus blocks and editors; monthly and yearly reports, CSV.'],
-        ['reports-share.webp', 'Every README card', 'Daily, weekly, monthly and yearly cards and themes on your GitHub profile.'],
-        ['chest-gold.webp', 'A 4th chest slot', 'One more slot and 25% shorter opening; the same odds for everyone.'],
-        ['room-barracks.webp', '20% faster training', 'Troops are ready sooner. Troops are never sold.'],
-        ['hud-freeze.webp', '+2 freezes a month', 'Keeps your flame on days you cannot code.'],
-        ['item-cape-frost-mantle.webp', 'A monthly exclusive', 'A permanent cape and the Plus badge every month.'],
+        ['report', 'Detailed reports', 'Hourly breakdown, focus blocks and editors; monthly and yearly reports, CSV.'],
+        ['scroll', 'Every README card', 'Daily, weekly, monthly and yearly cards and themes on your GitHub profile.'],
+        ['chest', 'A 4th chest slot', 'One more slot and 25% shorter opening; the same odds for everyone.'],
+        ['soldier', '20% faster training', 'Troops are ready sooner. Troops are never sold.'],
+        ['flame', '+2 freezes a month', 'Keeps your flame on days you cannot code.'],
+        ['cloak', 'A monthly exclusive', 'A permanent cape and the Plus badge every month.'],
       ],
       updateTitle: 'Update available!',
       updateVersion: (version) => `Version ${version} is ready`,
@@ -104,12 +104,12 @@
       plusPitchBody: 'Raporlarının tamamı ve krallığına küçük ayrıcalıklar. Oyunda güç satmaz.',
       plusWhere: 'Kingdom Plus, Commit Kingdom uygulamasından alınır. Ayrıcalıklar hesabına bağlıdır; burada da çalışır.',
       perks: [
-        ['nav-reports.webp', 'Ayrıntılı raporlar', 'Saatlik dağılım, odak blokları ve editörler; aylık ve yıllık rapor, CSV.'],
-        ['reports-share.webp', 'Tüm README kartları', 'Günlük, haftalık, aylık ve yıllık kartlar ve temalar GitHub profilinde.'],
-        ['chest-gold.webp', '4. sandık yuvası', 'Bir yuva daha ve %25 kısa açılış; oranlar herkesle aynı.'],
-        ['room-barracks.webp', '%20 hızlı eğitim', 'Askerlerin daha erken hazır. Asker satılmaz.'],
-        ['hud-freeze.webp', 'Her ay +2 freeze', 'Kod yazamadığın günlerde alevini korur.'],
-        ['item-cape-frost-mantle.webp', 'Aylık özel eşya', 'Her ay kalıcı bir pelerin ve Plus rozeti.'],
+        ['report', 'Ayrıntılı raporlar', 'Saatlik dağılım, odak blokları ve editörler; aylık ve yıllık rapor, CSV.'],
+        ['scroll', 'Tüm README kartları', 'Günlük, haftalık, aylık ve yıllık kartlar ve temalar GitHub profilinde.'],
+        ['chest', '4. sandık yuvası', 'Bir yuva daha ve %25 kısa açılış; oranlar herkesle aynı.'],
+        ['soldier', '%20 hızlı eğitim', 'Askerlerin daha erken hazır. Asker satılmaz.'],
+        ['flame', 'Her ay +2 freeze', 'Kod yazamadığın günlerde alevini korur.'],
+        ['cloak', 'Aylık özel eşya', 'Her ay kalıcı bir pelerin ve Plus rozeti.'],
       ],
       updateTitle: 'Güncelleme Var!',
       updateVersion: (version) => `Sürüm ${version} hazır`,
@@ -129,9 +129,11 @@
     },
   };
 
-  /** The app's sticker for each page in the menu (design-system assets). */
-  const pageArt = { today: 'art/nav-today.webp', tools: 'art/tracker-laptop.webp', plus: 'art/badge-kingdom-plus.webp' };
+
+  /** The realm icon for each page in the side tabs (design-system images.realm.icon). */
+  const pageArt = { today: 'hourglass', tools: 'anvil', plus: 'crown' };
   const languageArt = { typescript: 'language-typescript', javascript: 'language-javascript', 'c#': 'language-csharp', css: 'language-css', python: 'language-python' };
+  const icon = (name) => `art/realm/${name}.webp`;
   const app = document.getElementById('app');
   const toastHost = document.getElementById('toasts');
   let toastId = 0;
@@ -154,6 +156,23 @@
   /** Puts the nodes on the page; null stands for a part this state does not have. */
   function show(...nodes) {
     app.replaceChildren(...nodes.filter(node => node !== null));
+  }
+
+  /** The four iron brackets on a lit card's corners. */
+  const corners = () => ['tl', 'tr', 'bl', 'br'].map(at => el('i', { className: `corner ${at}`, ariaHidden: true }));
+
+  /**
+   * A lit card (the app's RealmFrame + RealmGlow): the gold frame and its brackets, the tone's glowing patterned ground,
+   * a title band with the realm icon, then the body. `order` staggers its pop-in when the page opens.
+   */
+  function lit({ tone = 'walnut', art = null, title = null, head = [], className = '', order = 0 }, ...children) {
+    return el(
+      'section',
+      { className: `lit ${tone} pop ${className}`.trim(), style: `--i:${order}` },
+      ...corners(),
+      title ? el('div', { className: 'band' }, art ? el('img', { className: 'band-icon', src: icon(art), alt: '' }) : null, el('h2', {}, title), ...head) : null,
+      el('div', { className: 'body' }, ...children),
+    );
   }
 
   function toast(message, tone) {
@@ -206,7 +225,18 @@
       lastErrorId = state.errorId;
       toast(t.errors[state.error], state.error === 'offline' ? 'info' : 'error');
     }
-    const button = (label, onclick, kind = '') => el('button', { className: `button ${kind}`.trim(), onclick }, label);
+    const button = (label, onclick, kind = '', art = null) => el('button', { className: `button ${kind}`.trim(), onclick }, art ? el('img', { src: icon(art), alt: '' }) : null, label);
+
+    /** The one card over the kingdom at dusk: a picture rising over its top, the title, the words and one action. */
+    const welcome = ({ tone, rise, riseClass = '', title, role, children, action }) =>
+      el(
+        'section',
+        { className: `lit ${tone} rays welcome appear${riseClass ? ' with-icon' : ''}`, role: role ?? null, ariaLabel: role ? title : null },
+        ...corners(),
+        el('img', { className: `rise ${riseClass}`.trim(), src: rise, alt: '' }),
+        el('div', { className: 'band' }, el('h1', {}, title)),
+        el('div', { className: 'body' }, el('div', { className: 'rule', ariaHidden: true }, el('i')), ...children, action),
+      );
 
     // A downloaded update is required (founder, 2026-12-06), as in the app's “Güncelleme Var!”: the window shows only
     // this screen, with no close or “later”, until the member updates.
@@ -219,33 +249,32 @@
         window.tudi.updateNow();
       });
       show(
-        el(
-          'div',
-          { className: 'welcome appear', role: 'alertdialog', ariaLabel: t.updateTitle },
-          el('img', { className: 'update-art', src: 'art/reward-new.webp', alt: '' }),
-          el('h1', {}, t.updateTitle),
-          el('strong', { className: 'update-version' }, t.updateVersion(state.update)),
-          el('p', {}, t.updateBody),
-        ),
-        el('div', { className: 'welcome-action' }, update),
+        welcome({
+          tone: 'gold',
+          rise: icon('scroll'),
+          riseClass: 'icon',
+          title: t.updateTitle,
+          role: 'alertdialog',
+          children: [el('strong', { className: 'update-version' }, t.updateVersion(state.update)), el('p', {}, t.updateBody)],
+          action: update,
+        }),
       );
       update.focus();
       return;
     }
 
-    // Signed out and waiting: the laptop on top, the centred title and words, the one action at the bottom.
+    // Signed out and waiting: the keep (or the turning hourglass) over the card, the title and words, the one action.
     if (state.phase !== 'signedIn') {
       const waiting = state.phase === 'waiting';
       show(
-        el(
-          'div',
-          { className: 'welcome appear' },
-          el('img', { src: 'art/tracker-laptop.webp', alt: '' }),
-          el('h1', {}, waiting ? t.waitingTitle : t.title),
-          el('p', {}, waiting ? t.waitingBody : t.signedOutBody),
-          waiting ? el('div', { className: 'dots', ariaHidden: true }, el('i'), el('i'), el('i')) : null,
-        ),
-        el('div', { className: 'welcome-action' }, waiting ? button(t.cancel, () => window.tudi.cancelSignIn(), 'secondary') : button(t.signIn, () => window.tudi.signIn())),
+        welcome({
+          tone: 'walnut',
+          rise: waiting ? icon('hourglass') : 'art/realm/keep.webp',
+          riseClass: waiting ? 'icon turning' : '',
+          title: waiting ? t.waitingTitle : t.title,
+          children: [el('p', {}, waiting ? t.waitingBody : t.signedOutBody), waiting ? el('div', { className: 'dots', ariaHidden: true }, el('i'), el('i'), el('i')) : null],
+          action: waiting ? button(t.cancel, () => window.tudi.cancelSignIn(), 'secondary') : button(t.signIn, () => window.tudi.signIn()),
+        }),
       );
       return;
     }
@@ -258,25 +287,21 @@
     const longDate = new Intl.DateTimeFormat(state.locale, { day: 'numeric', month: 'long', year: 'numeric' });
     const utc = (iso) => new Date(`${iso}T00:00:00Z`);
 
-    /** A card whose sticker rests on its top-left corner, as in the app's Reports. */
-    const card = (art, title, ...children) =>
-      el('div', { className: `card${art ? ' stickered' : ''}` }, art ? el('img', { className: 'card-art', src: art, alt: '' }) : null, title ? el('div', { className: 'card-head' }, ...(Array.isArray(title) ? title : [el('h2', {}, title)])) : null, ...children);
-
-    /** The human / AI split: one striped bar, then the two numbers with their stickers. */
+    /** The human / AI split: one sunk meter, gold for the hand and violet for the AI, then the two numbers. */
     const split = (human, ai) => {
       const total = human + ai;
       return [
-        el('div', { className: 'split-track' }, total > 0 ? el('div', { className: 'split-human', style: `width:${(human / total) * 100}%` }) : null, total > 0 && ai > 0 ? el('div', { className: 'split-ai', style: `width:${(ai / total) * 100}%` }) : null),
+        el('div', { className: 'meter' }, total > 0 ? el('div', { className: 'split-human', style: `width:${(human / total) * 100}%` }) : null, total > 0 && ai > 0 ? el('div', { className: 'split-ai', style: `width:${(ai / total) * 100}%` }) : null),
         el(
           'div',
           { className: 'split-legend' },
-          el('div', { className: 'legend' }, el('img', { src: 'art/stat-human.webp', alt: '' }), el('div', {}, el('small', {}, t.you), el('strong', {}, duration(human)))),
-          el('div', { className: 'legend' }, el('img', { src: 'art/stat-ai.webp', alt: '' }), el('div', {}, el('small', {}, t.ai), el('strong', {}, duration(ai)))),
+          el('div', { className: 'legend' }, el('img', { src: icon('hammer'), alt: '' }), el('div', {}, el('small', {}, t.you), el('strong', {}, duration(human)))),
+          el('div', { className: 'legend ai' }, el('img', { src: icon('energy'), alt: '' }), el('div', {}, el('small', {}, t.ai), el('strong', {}, duration(ai)))),
         ),
       ];
     };
 
-    /** Seven pill bars, a value above each and the short day name below. */
+    /** Seven sunk wells, the minutes above each and the short day name below; today glows. */
     const bars = (days, value) => {
       const tallest = Math.max(60, ...days.map(value));
       return el(
@@ -287,7 +312,7 @@
             'div',
             { className: `day${index === days.length - 1 ? ' today' : ''}${value(day) < 1 ? ' empty' : ''}`, title: duration(value(day)) },
             el('span', { className: 'minutes' }, String(Math.floor(value(day)))),
-            el('div', { className: 'pill' }, el('div', { className: 'bar', style: `height:${Math.max(0, (value(day) / tallest) * 100)}%;animation-delay:${120 + index * 40}ms` })),
+            el('div', { className: 'pill' }, el('div', { className: 'bar', style: `height:${Math.max(0, (value(day) / tallest) * 100)}%;animation-delay:${200 + index * 50}ms` })),
             el('span', {}, dayName.format(utc(day.date))),
           ),
         ),
@@ -298,6 +323,7 @@
       const art = languageArt[name.toLowerCase()];
       return art ? el('img', { className: 'row-icon', src: `art/${art}.webp`, alt: '' }) : el('span', { className: 'row-icon letter' }, name.slice(0, 1).toUpperCase());
     };
+    const seal = (kind, art, label) => el('span', { className: `seal ${kind}` }, el('img', { src: icon(art), alt: '' }), label);
     const editors = state.editors ?? [];
     const missing = editors.filter(editor => !editor.hasExtension && !editor.installing);
     const pages = {
@@ -312,27 +338,31 @@
           el(
             'div',
             { className: 'col' },
-            card('art/hud-clock.webp', t.kingdomTime, el('div', { className: 'big' }, duration(today?.weightedMinutes)), ...split(today?.humanMinutes ?? 0, today?.aiMinutes ?? 0)),
-            card(
-              null,
-              t.reward,
+            lit({ tone: 'gold', art: 'hourglass', title: t.kingdomTime, className: 'rays', order: 0 }, el('div', { className: 'big' }, duration(today?.weightedMinutes)), ...split(today?.humanMinutes ?? 0, today?.aiMinutes ?? 0)),
+            lit(
+              { art: 'chest', title: t.reward, order: 2 },
               el(
                 'div',
                 { className: 'progress', role: 'progressbar', ariaValueNow: rewarded, ariaValueMin: 0, ariaValueMax: cap, ariaLabel: `${t.reward}: ${rewarded} / ${cap} ${t.min}` },
-                el('div', { className: 'track' }, rewarded > 0 ? el('div', { className: `fill${rewarded >= cap ? ' done' : ''}`, style: `width:${(rewarded / cap) * 100}%` }) : null),
+                el('div', { className: 'meter' }, rewarded > 0 ? el('div', { className: `fill${rewarded >= cap ? ' done' : ''}`, style: `width:${(rewarded / cap) * 100}%` }) : null),
                 el('span', { className: 'count' }, `${rewarded}/${cap}`),
               ),
               languages.length > 0
-                ? el('div', { className: 'badges' }, ...languages.map(([language, minutes]) => el('span', { className: 'badge info with-icon' }, languageIcon(language), `${language} · ${duration(minutes)}`)))
+                ? el('div', { className: 'badges' }, ...languages.map(([language, minutes]) => el('span', { className: 'badge' }, languageIcon(language), language, el('b', {}, duration(minutes)))))
                 : el('p', { className: 'muted' }, t.noCodeYet),
             ),
           ),
           el(
             'div',
             { className: 'col' },
-            card('art/nav-reports.webp', t.week, bars(state.summary?.week ?? [], day => day.weightedMinutes)),
+            lit({ art: 'report', title: t.week, order: 1 }, bars(state.summary?.week ?? [], day => day.weightedMinutes)),
             missing.length > 0 || editors.length === 0
-              ? el('div', { className: 'nudge' }, el('img', { src: 'art/tracker-laptop.webp', alt: '' }), el('strong', {}, editors.length === 0 ? t.noEditors : t.setupTitle(missing.length)), button(t.setupAction, () => go('tools'), 'small'))
+              ? lit(
+                  { tone: 'crimson', className: 'nudge', order: 3 },
+                  el('img', { src: icon('anvil'), alt: '' }),
+                  el('strong', {}, editors.length === 0 ? t.noEditors : t.setupTitle(missing.length)),
+                  button(t.setupAction, () => go('tools'), 'gold small'),
+                )
               : null,
           ),
         );
@@ -346,40 +376,46 @@
           el(
             'div',
             { className: 'col' },
-            card(
-              null,
-              [el('h2', {}, t.editors), missing.length > 1 ? button(t.installAll, () => window.tudi.installAll(), 'small') : null],
-              ...(state.editors === null
-                ? []
+            lit(
+              { art: 'anvil', title: t.editors, head: [missing.length > 1 ? button(t.installAll, () => window.tudi.installAll(), 'small') : null], order: 0 },
+              state.editors === null
+                ? null
                 : editors.length === 0
-                  ? [el('p', { className: 'muted' }, t.noEditors)]
-                  : editors.map(editor =>
-                      el(
-                        'div',
-                        { className: 'editor' },
-                        editor.icon ? el('img', { className: 'editor-icon', src: editor.icon, alt: '' }) : el('span', { className: 'editor-icon blank' }),
-                        el('span', { className: 'editor-name' }, editor.name, editor.restart ? el('small', { className: 'editor-note' }, t.restartIde) : null),
-                        editor.hasExtension
-                          ? el('span', { className: 'badge success' }, t.installed)
-                          : editor.installing
-                            ? el('span', { className: 'badge info' }, t.installing)
-                            : button(t.install, () => window.tudi.installExtension(editor.id), missing.length > 1 ? 'secondary small' : 'small'),
+                  ? el('p', { className: 'muted' }, t.noEditors)
+                  : el(
+                      'div',
+                      { className: 'list' },
+                      ...editors.map(editor =>
+                        el(
+                          'div',
+                          { className: 'editor' },
+                          editor.icon ? el('img', { className: 'editor-icon', src: editor.icon, alt: '' }) : el('span', { className: 'editor-icon blank', ariaHidden: true }, editor.name.slice(0, 1).toUpperCase()),
+                          el('span', { className: 'editor-name' }, editor.name, editor.restart ? el('small', { className: 'editor-note' }, t.restartIde) : null),
+                          editor.hasExtension
+                            ? seal('done', 'check', t.installed)
+                            : editor.installing
+                              ? seal('working', 'hourglass', t.installing)
+                              : button(t.install, () => window.tudi.installExtension(editor.id), missing.length > 1 ? 'secondary small' : 'small'),
+                        ),
                       ),
-                    )),
+                    ),
             ),
           ),
           el(
             'div',
             { className: 'col' },
-            card(
-              null,
-              t.agents,
-              ...(agents.length === 0
-                ? [el('p', { className: 'muted' }, t.noAgents)]
-                : agents.map(agent =>
-                    el('div', { className: 'editor' }, el('img', { className: 'editor-icon', src: `art/agents/${agent.id}.webp`, alt: '' }), el('span', { className: 'editor-name' }, agent.name), el('span', { className: 'badge success' }, t.counting)),
-                  )),
-              el('p', { className: 'note' }, el('img', { src: 'art/stat-ai.webp', alt: '' }), t.agentsNote),
+            lit(
+              { tone: 'royal', art: 'energy', title: t.agents, order: 1 },
+              agents.length === 0
+                ? el('p', { className: 'muted' }, t.noAgents)
+                : el(
+                    'div',
+                    { className: 'list' },
+                    ...agents.map(agent =>
+                      el('div', { className: 'editor' }, el('img', { className: 'editor-icon', src: `art/agents/${agent.id}.webp`, alt: '' }), el('span', { className: 'editor-name' }, agent.name), seal('counting', 'flame', t.counting)),
+                    ),
+                  ),
+              el('p', { className: 'note' }, el('img', { src: icon('info'), alt: '' }), t.agentsNote),
             ),
           ),
         );
@@ -388,35 +424,38 @@
       plus() {
         const plus = state.plus;
         const head = plus?.active
-          ? el(
-              'div',
-              { className: 'plus-card' },
-              el('img', { className: 'plus-logo', src: 'art/plus-logo.webp', alt: 'Kingdom Plus' }),
-              el('div', { className: 'plus-face' }, el('h3', {}, t.plusActive), el('p', {}, plus.expiresAt ? t.plusUntil(longDate.format(new Date(plus.expiresAt)), plus.renews) : t.plusForever)),
-            )
-          : plusCard(t.plusPitch, t.plusPitchBody);
+          ? plusCard(t.plusActive, plus.expiresAt ? t.plusUntil(longDate.format(new Date(plus.expiresAt)), plus.renews) : t.plusForever, false)
+          : plusCard(t.plusPitch, t.plusPitchBody, true);
         return el(
           'div',
           { className: 'stack' },
           head,
-          el('div', { className: 'perks' }, ...t.perks.map(([art, title, body]) => el('div', { className: 'perk' }, el('img', { src: `art/${art}`, alt: '' }), el('div', {}, el('strong', {}, title), el('p', {}, body))))),
+          el(
+            'div',
+            { className: 'perks' },
+            ...t.perks.map(([art, title, body], index) =>
+              el('div', { className: 'lit perk pop', style: `--i:${index + 1}` }, ...corners(), el('img', { src: icon(art), alt: '' }), el('div', {}, el('strong', {}, title), el('p', {}, body))),
+            ),
+          ),
           el('p', { className: 'muted center plus-note' }, t.plusWhere),
         );
       },
     };
 
-    /** The app's shared Kingdom Plus card: gold frame, ribbon title, one line and the green action. */
-    function plusCard(title, body) {
+    /** Kingdom Plus: a lit gold card with rays, the crown rising over its top, one line and the red call. */
+    function plusCard(title, body, offer) {
       return el(
-        'div',
-        { className: 'plus-card' },
-        el('img', { className: 'plus-logo', src: 'art/plus-logo.webp', alt: 'Kingdom Plus' }),
+        'section',
+        { className: 'lit gold rays plus-hero pop', ariaLabel: 'Kingdom Plus' },
+        ...corners(),
+        el('img', { className: 'rise', src: icon('crown'), alt: '' }),
+        el('div', { className: 'band' }, el('h2', {}, 'Kingdom Plus')),
         el(
           'div',
-          { className: 'plus-face' },
+          { className: 'body' },
           el('h3', {}, title),
           body ? el('p', {}, body) : null,
-          el('button', { className: 'button go', onclick: () => window.tudi.openLink('plus') }, el('img', { src: 'art/plus-star-white.webp', alt: '' }), t.explorePlus),
+          offer ? button(t.explorePlus, () => window.tudi.openLink('plus'), '', 'crown') : null,
         ),
       );
     }
@@ -435,29 +474,33 @@
         el(
           'nav',
           { className: 'side' },
-          el('img', { className: 'wordmark', src: 'art/wordmark.webp', alt: 'Commit Kingdom' }),
-          ...Object.keys(pages).map(id =>
-            el(
-              'button',
-              { className: `nav-item${page === id ? ' active' : ''}${id === 'tools' && missing.length > 0 ? ' alert' : ''}`, ariaCurrent: page === id ? 'page' : null, onclick: () => go(id) },
-              el('img', { src: pageArt[id], alt: '' }),
-              t.pages[id],
+          el('div', { className: 'brand', role: 'img', ariaLabel: 'Commit Kingdom' }, el('img', { src: icon('crown'), alt: '' }), el('span', { ariaHidden: true }, 'Commit Kingdom', el('small', {}, 'Desktop'))),
+          el(
+            'div',
+            { className: 'tabs' },
+            ...Object.keys(pages).map(id =>
+              el(
+                'button',
+                { className: `nav-item${page === id ? ' active' : ''}${id === 'tools' && missing.length > 0 ? ' alert' : ''}`, ariaCurrent: page === id ? 'page' : null, onclick: () => go(id) },
+                el('img', { src: icon(pageArt[id]), alt: '' }),
+                t.pages[id],
+              ),
             ),
           ),
           el('div', { className: 'spacer' }),
-          el('div', { className: 'device-box' }, el('label', { className: 'label', htmlFor: 'device-name' }, t.computer), el('div', { className: 'row' }, name, el('button', { className: 'icon-button', ariaLabel: t.save, title: t.save, onclick: save }, el('img', { src: 'art/icon-edit.webp', alt: '' })))),
+          el('div', { className: 'device-box' }, el('label', { className: 'label', htmlFor: 'device-name' }, t.computer), el('div', { className: 'row' }, name, el('button', { className: 'icon-button', ariaLabel: t.save, title: t.save, onclick: save }, el('img', { src: icon('check'), alt: '' })))),
           el(
             'label',
             { className: 'switch-row' },
-            el('input', { type: 'checkbox', className: 'switch', checked: state.openAtLogin, onchange: event => window.tudi.setOpenAtLogin(event.target.checked) }),
             t.openAtLogin,
+            el('input', { type: 'checkbox', className: 'switch', checked: state.openAtLogin, onchange: event => window.tudi.setOpenAtLogin(event.target.checked) }),
           ),
-          el('button', { className: 'button secondary small', onclick: () => window.tudi.signOut() }, t.signOut),
+          button(t.signOut, () => window.tudi.signOut(), 'secondary small', 'door'),
         ),
         el(
           'section',
           { className: 'page' },
-          el('header', { className: 'page-head' }, el('h1', {}, t.pages[page]), button(t.openApp, () => window.tudi.openApp(), 'small')),
+          el('header', { className: 'page-head' }, el('div', { className: 'plaque' }, el('i', { className: 'stud', ariaHidden: true }), el('h1', {}, t.pages[page]), el('i', { className: 'stud', ariaHidden: true })), button(t.openApp, () => window.tudi.openApp(), 'secondary small')),
           el('div', { className: 'page-body' }, pages[page]()),
         ),
       ),
