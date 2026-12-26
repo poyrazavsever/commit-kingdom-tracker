@@ -32,7 +32,7 @@
       noEditors: 'No VS Code, Cursor, Windsurf, VSCodium, Antigravity, Visual Studio or JetBrains IDE found on this computer.',
       agents: 'AI agents',
       counting: 'Counting',
-      agentsNote: 'Agents need nothing installed: their work counts as AI-assisted, at half the reward, and trains Intelligence.',
+      agentsNote: 'Agents need nothing installed: their work counts as AI-assisted, earns the full reward and trains Intelligence.',
       noAgents: 'No Claude Code, Codex, Gemini CLI or other agent logs on this computer yet. They show up here once you use one.',
       plusActive: 'Kingdom Plus is on',
       plusUntil: (date, renews) => (renews ? `Renews on ${date}` : `Until ${date}`),
@@ -95,7 +95,7 @@
       noEditors: 'Bu bilgisayarda VS Code, Cursor, Windsurf, VSCodium, Antigravity, Visual Studio ya da JetBrains IDE bulunamadı.',
       agents: 'AI ajanları',
       counting: 'Sayılıyor',
-      agentsNote: 'Ajanlar için bir şey kurman gerekmez: çalışmaları AI destekli sayılır, yarım ödül verir ve Zekâ’yı eğitir.',
+      agentsNote: 'Ajanlar için bir şey kurman gerekmez: çalışmaları AI destekli sayılır, tam ödül verir ve Zekâ’yı eğitir.',
       noAgents: 'Bu bilgisayarda henüz Claude Code, Codex, Gemini CLI ya da başka bir ajan kaydı yok. Kullanmaya başlayınca burada görünür.',
       plusActive: 'Kingdom Plus açık',
       plusUntil: (date, renews) => (renews ? `${date} tarihinde yenilenir` : `${date} tarihine kadar`),
@@ -134,6 +134,17 @@
   const pageArt = { today: 'hourglass', tools: 'anvil', plus: 'crown' };
   const languageArt = { typescript: 'language-typescript', javascript: 'language-javascript', 'c#': 'language-csharp', css: 'language-css', python: 'language-python' };
   const icon = (name) => `art/realm/${name}.webp`;
+  /**
+   * An editor's icon: the one read from the installed editor, else the product's own logo bundled here (founder,
+   * 2026-12-26: IntelliJ IDEA and Visual Studio showed a bare letter when their icon could not be read).
+   */
+  const editorIcon = (editor) => {
+    if (editor.icon) return editor.icon;
+    const key = `${editor.id} ${editor.name}`.toLowerCase();
+    if (key.includes('visualstudio') || key.includes('visual studio 20') || /^visual studio(?! code)/.test(editor.name.toLowerCase())) return 'art/editors/visual-studio.webp';
+    if (key.includes('intellij') || key.includes('ideaic') || key.includes('jetbrains-idea')) return 'art/editors/intellij-idea.webp';
+    return null;
+  };
   const app = document.getElementById('app');
   const toastHost = document.getElementById('toasts');
   let toastId = 0;
@@ -389,7 +400,7 @@
                         el(
                           'div',
                           { className: 'editor' },
-                          editor.icon ? el('img', { className: 'editor-icon', src: editor.icon, alt: '' }) : el('span', { className: 'editor-icon blank', ariaHidden: true }, editor.name.slice(0, 1).toUpperCase()),
+                          editorIcon(editor) ? el('img', { className: 'editor-icon', src: editorIcon(editor), alt: '' }) : el('span', { className: 'editor-icon blank', ariaHidden: true }, editor.name.slice(0, 1).toUpperCase()),
                           el('span', { className: 'editor-name' }, editor.name, editor.restart ? el('small', { className: 'editor-note' }, t.restartIde) : null),
                           editor.hasExtension
                             ? seal('done', 'check', t.installed)

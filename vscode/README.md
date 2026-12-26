@@ -18,6 +18,6 @@ Works in VS Code, Cursor, Windsurf, VSCodium and Antigravity.
 
 Only when you code, in which language, how many lines changed and how many of them an AI tool wrote. File names, file paths, branches, dependencies and your real project names never leave your computer; a project is sent only as a salted one-way hash that is different on every computer.
 
-AI-assisted minutes count too, at half the reward. Work with Claude Code, Codex, Gemini CLI and other agents counts even without an editor open.
+AI-assisted minutes count too, with the full reward. Work with Claude Code, Codex, Gemini CLI and other agents counts even without an editor open.
 
 The tracker is open source: [poyrazavsever/commit-kingdom-tracker](https://github.com/poyrazavsever/commit-kingdom-tracker).
