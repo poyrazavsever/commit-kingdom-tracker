@@ -91,7 +91,7 @@
       installAll: 'Hepsine kur',
       installing: 'Kuruluyor…',
       installed: 'Kurulu',
-      restartIde: 'Saymaya başlaması için IDE’yi yeniden başlat',
+      restartIde: 'Saymak için IDE’yi yeniden başlat',
       noEditors: 'Bu bilgisayarda VS Code, Cursor, Windsurf, VSCodium, Antigravity, Visual Studio ya da JetBrains IDE bulunamadı.',
       agents: 'AI ajanları',
       counting: 'Sayılıyor',
